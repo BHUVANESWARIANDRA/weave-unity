@@ -77,11 +77,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "WeaveTrack — Handloom Cooperative Suite" },
+      {
+        name: "description",
+        content:
+          "WeaveTrack manages the full handloom production process for cooperative societies — from NHDC yarn receipt to final dispatch.",
+      },
+      { name: "author", content: "WeaveTrack" },
+      { property: "og:title", content: "WeaveTrack — Handloom Cooperative Suite" },
+      {
+        property: "og:description",
+        content:
+          "Production management for Handloom Cooperative Societies, from NHDC yarn receipt to dispatch.",
+      },
+
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
