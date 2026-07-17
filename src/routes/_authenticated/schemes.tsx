@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/schemes")({
 function SchemesPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>({ name: "", description: "", benefit_amount: 0, active: true });
+  const [form, setForm] = useState({ name: "", description: "" });
 
   async function load() {
     const { data } = await supabase.from("govt_schemes").select("*").order("created_at", { ascending: false });
@@ -29,8 +29,7 @@ function SchemesPage() {
   useEffect(() => { load(); }, []);
 
   async function submit() {
-    const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("govt_schemes").insert({ ...form, created_by: userData.user?.id });
+    const { error } = await supabase.from("govt_schemes").insert(form);
     if (error) return toast.error(error.message);
     toast.success("Scheme added"); setOpen(false); load();
   }
@@ -46,7 +45,6 @@ function SchemesPage() {
               <div className="grid gap-3">
                 <div className="space-y-1.5"><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-                <div className="space-y-1.5"><Label>Benefit amount (₹)</Label><Input type="number" value={form.benefit_amount} onChange={(e) => setForm({ ...form, benefit_amount: Number(e.target.value) })} /></div>
               </div>
               <DialogFooter><Button onClick={submit}>Save</Button></DialogFooter>
             </DialogContent>
@@ -65,9 +63,6 @@ function SchemesPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">{s.description || "No description provided."}</p>
-                {s.benefit_amount > 0 && (
-                  <p className="mt-3 text-lg font-semibold text-[color:var(--accent-orange)]">₹{Number(s.benefit_amount).toLocaleString()}</p>
-                )}
               </CardContent>
             </Card>
           ))}

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/finished-products")({
 function FinishedProductsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>({ product: "", quantity: 1, finished_on: new Date().toISOString().slice(0, 10) });
+  const [form, setForm] = useState({ product: "", quantity: 1, finished_on: new Date().toISOString().slice(0, 10) });
 
   async function load() {
     const { data } = await supabase.from("finished_products").select("*, weavers(full_name)").order("finished_on", { ascending: false });

@@ -54,14 +54,14 @@ function DashboardPage() {
   useEffect(() => {
     (async () => {
       const [{ data: yarns }, { count: weavers }, { count: production }, { data: pays }, { data: wo }] = await Promise.all([
-        supabase.from("yarn_receipts").select("quantity_kg"),
+        supabase.from("yarn_receipts").select("weight_kg"),
         supabase.from("weavers").select("*", { count: "exact", head: true }).eq("active", true),
         supabase.from("work_orders").select("*", { count: "exact", head: true }).eq("status", "in_progress"),
-        supabase.from("payments").select("amount, status"),
-        supabase.from("work_orders").select("id, order_no, product, quantity, status, due_date, weavers(full_name)").order("created_at", { ascending: false }).limit(5),
+        supabase.from("payments").select("amount"),
+        supabase.from("work_orders").select("id, order_no, product, quantity, status, delivery_date, weavers(full_name)").order("created_at", { ascending: false }).limit(5),
       ]);
-      const yarnStock = (yarns ?? []).reduce((s, r: any) => s + Number(r.quantity_kg || 0), 0);
-      const paid = (pays ?? []).filter((p: any) => p.status === "paid").reduce((s, p: any) => s + Number(p.amount || 0), 0);
+      const yarnStock = (yarns ?? []).reduce((s, r: any) => s + Number(r.weight_kg || 0), 0);
+      const paid = (pays ?? []).reduce((s, p: any) => s + Number(p.amount || 0), 0);
       setStats({ yarnStock, weavers: weavers ?? 0, production: production ?? 0, payments: paid });
       setOrders(wo ?? []);
     })();
@@ -142,7 +142,7 @@ function DashboardPage() {
                     <TableCell>{o.product}</TableCell>
                     <TableCell>{o.weavers?.full_name || "—"}</TableCell>
                     <TableCell>{o.quantity}</TableCell>
-                    <TableCell>{o.due_date ?? "—"}</TableCell>
+                    <TableCell>{o.delivery_date ?? "—"}</TableCell>
                     <TableCell><StatusBadge status={o.status} /></TableCell>
                   </TableRow>
                 ))}

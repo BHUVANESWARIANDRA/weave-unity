@@ -18,11 +18,15 @@ export const Route = createFileRoute("/_authenticated/production")({
   component: ProductionPage,
 });
 
+type Status = "pending" | "in_progress" | "completed";
+
 function ProductionPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [weavers, setWeavers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<any>({ order_no: "", product: "", quantity: 1, weaver_id: "", due_date: "", status: "pending" });
+  const [form, setForm] = useState<{ order_no: string; product: string; quantity: number; weaver_id: string; delivery_date: string; status: Status }>({
+    order_no: "", product: "", quantity: 1, weaver_id: "", delivery_date: "", status: "pending",
+  });
 
   async function load() {
     const [{ data: o }, { data: w }] = await Promise.all([
@@ -35,12 +39,15 @@ function ProductionPage() {
 
   async function submit() {
     const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("work_orders").insert({ ...form, weaver_id: form.weaver_id || null, due_date: form.due_date || null, created_by: userData.user?.id });
+    const { error } = await supabase.from("work_orders").insert({
+      order_no: form.order_no, product: form.product, quantity: form.quantity, status: form.status,
+      weaver_id: form.weaver_id || null, delivery_date: form.delivery_date || null, created_by: userData.user?.id,
+    });
     if (error) return toast.error(error.message);
     toast.success("Work order created"); setOpen(false); load();
   }
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, status: Status) {
     const { error } = await supabase.from("work_orders").update({ status }).eq("id", id);
     if (error) return toast.error(error.message);
     load();
@@ -58,7 +65,7 @@ function ProductionPage() {
                 <div className="space-y-1.5"><Label>Order #</Label><Input value={form.order_no} onChange={(e) => setForm({ ...form, order_no: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label>Product</Label><Input value={form.product} onChange={(e) => setForm({ ...form, product: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label>Quantity</Label><Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} /></div>
-                <div className="space-y-1.5"><Label>Due date</Label><Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>Delivery date</Label><Input type="date" value={form.delivery_date} onChange={(e) => setForm({ ...form, delivery_date: e.target.value })} /></div>
                 <div className="space-y-1.5 sm:col-span-2"><Label>Assign weaver</Label>
                   <Select value={form.weaver_id} onValueChange={(v) => setForm({ ...form, weaver_id: v })}>
                     <SelectTrigger><SelectValue placeholder="Choose weaver" /></SelectTrigger>
@@ -74,7 +81,7 @@ function ProductionPage() {
         <Card><CardContent className="p-0 overflow-x-auto"><Table>
           <TableHeader><TableRow>
             <TableHead>Order #</TableHead><TableHead>Product</TableHead><TableHead>Weaver</TableHead>
-            <TableHead>Qty</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead><TableHead />
+            <TableHead>Qty</TableHead><TableHead>Delivery</TableHead><TableHead>Status</TableHead><TableHead />
           </TableRow></TableHeader>
           <TableBody>{rows.map((r) => (
             <TableRow key={r.id}>
@@ -82,10 +89,10 @@ function ProductionPage() {
               <TableCell>{r.product}</TableCell>
               <TableCell>{r.weavers?.full_name || "—"}</TableCell>
               <TableCell>{r.quantity}</TableCell>
-              <TableCell>{r.due_date || "—"}</TableCell>
+              <TableCell>{r.delivery_date || "—"}</TableCell>
               <TableCell><StatusBadge status={r.status} /></TableCell>
               <TableCell>
-                <Select value={r.status} onValueChange={(v) => updateStatus(r.id, v)}>
+                <Select value={r.status} onValueChange={(v) => updateStatus(r.id, v as Status)}>
                   <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="pending">Pending</SelectItem>
