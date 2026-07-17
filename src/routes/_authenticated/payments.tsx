@@ -18,14 +18,14 @@ export const Route = createFileRoute("/_authenticated/payments")({
   component: PaymentsPage,
 });
 
-type PayType = "wage" | "bonus" | "advance" | "other";
+type PayType = "weaver_payment" | "advance" | "govt_incentive";
 
 function PaymentsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [weavers, setWeavers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<{ weaver_id: string; amount: number; payment_type: PayType; notes: string; paid_on: string }>({
-    weaver_id: "", amount: 0, payment_type: "wage", notes: "", paid_on: new Date().toISOString().slice(0, 10),
+    weaver_id: "", amount: 0, payment_type: "weaver_payment", notes: "", paid_on: new Date().toISOString().slice(0, 10),
   });
 
   async function load() {
