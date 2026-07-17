@@ -14,16 +14,493 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      finished_products: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dispatched_on: string | null
+          dispatched_to: string | null
+          finished_on: string
+          id: string
+          product: string
+          quantity: number
+          status: Database["public"]["Enums"]["dispatch_status"]
+          updated_at: string
+          weaver_id: string | null
+          work_order_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dispatched_on?: string | null
+          dispatched_to?: string | null
+          finished_on?: string
+          id?: string
+          product: string
+          quantity?: number
+          status?: Database["public"]["Enums"]["dispatch_status"]
+          updated_at?: string
+          weaver_id?: string | null
+          work_order_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dispatched_on?: string | null
+          dispatched_to?: string | null
+          finished_on?: string
+          id?: string
+          product?: string
+          quantity?: number
+          status?: Database["public"]["Enums"]["dispatch_status"]
+          updated_at?: string
+          weaver_id?: string | null
+          work_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finished_products_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finished_products_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      govt_schemes: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          read: boolean
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          read?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          read?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          paid_on: string
+          payment_type: Database["public"]["Enums"]["payment_type"]
+          updated_at: string
+          weaver_id: string | null
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          paid_on?: string
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          updated_at?: string
+          weaver_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          paid_on?: string
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          updated_at?: string
+          weaver_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          society_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          society_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          society_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      scheme_enrollments: {
+        Row: {
+          created_at: string
+          enrolled_on: string
+          id: string
+          scheme_id: string
+          weaver_id: string
+        }
+        Insert: {
+          created_at?: string
+          enrolled_on?: string
+          id?: string
+          scheme_id: string
+          weaver_id: string
+        }
+        Update: {
+          created_at?: string
+          enrolled_on?: string
+          id?: string
+          scheme_id?: string
+          weaver_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheme_enrollments_scheme_id_fkey"
+            columns: ["scheme_id"]
+            isOneToOne: false
+            referencedRelation: "govt_schemes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheme_enrollments_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      weavers: {
+        Row: {
+          active: boolean
+          address: string | null
+          avatar_url: string | null
+          code: string
+          created_at: string
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          address?: string | null
+          avatar_url?: string | null
+          code: string
+          created_at?: string
+          full_name: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          address?: string | null
+          avatar_url?: string | null
+          code?: string
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      work_order_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          stage: Database["public"]["Enums"]["work_stage"]
+          work_order_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          stage: Database["public"]["Enums"]["work_stage"]
+          work_order_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          stage?: Database["public"]["Enums"]["work_stage"]
+          work_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_order_events_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_orders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delivery_date: string | null
+          id: string
+          order_no: string
+          product: string
+          progress: number
+          quantity: number
+          stage: Database["public"]["Enums"]["work_stage"]
+          status: Database["public"]["Enums"]["work_status"]
+          updated_at: string
+          weaver_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delivery_date?: string | null
+          id?: string
+          order_no: string
+          product: string
+          progress?: number
+          quantity?: number
+          stage?: Database["public"]["Enums"]["work_stage"]
+          status?: Database["public"]["Enums"]["work_status"]
+          updated_at?: string
+          weaver_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delivery_date?: string | null
+          id?: string
+          order_no?: string
+          product?: string
+          progress?: number
+          quantity?: number
+          stage?: Database["public"]["Enums"]["work_stage"]
+          status?: Database["public"]["Enums"]["work_status"]
+          updated_at?: string
+          weaver_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_orders_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      yarn_distributions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          distributed_on: string
+          id: string
+          purpose: string | null
+          updated_at: string
+          weaver_id: string
+          weight_kg: number
+          yarn_type: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          distributed_on?: string
+          id?: string
+          purpose?: string | null
+          updated_at?: string
+          weaver_id: string
+          weight_kg?: number
+          yarn_type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          distributed_on?: string
+          id?: string
+          purpose?: string | null
+          updated_at?: string
+          weaver_id?: string
+          weight_kg?: number
+          yarn_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "yarn_distributions_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      yarn_receipts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          invoice_no: string | null
+          notes: string | null
+          received_on: string
+          supplier: string
+          updated_at: string
+          weight_kg: number
+          yarn_count: string | null
+          yarn_type: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_no?: string | null
+          notes?: string | null
+          received_on?: string
+          supplier: string
+          updated_at?: string
+          weight_kg?: number
+          yarn_count?: string | null
+          yarn_type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          invoice_no?: string | null
+          notes?: string | null
+          received_on?: string
+          supplier?: string
+          updated_at?: string
+          weight_kg?: number
+          yarn_count?: string | null
+          yarn_type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "officer" | "weaver"
+      dispatch_status: "in_stock" | "dispatched"
+      payment_type: "weaver_payment" | "govt_incentive" | "advance"
+      work_stage:
+        | "thread_winding"
+        | "warp_preparation"
+        | "beam_preparation"
+        | "threading"
+        | "weaving"
+        | "completed"
+      work_status: "pending" | "in_progress" | "completed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +627,19 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "officer", "weaver"],
+      dispatch_status: ["in_stock", "dispatched"],
+      payment_type: ["weaver_payment", "govt_incentive", "advance"],
+      work_stage: [
+        "thread_winding",
+        "warp_preparation",
+        "beam_preparation",
+        "threading",
+        "weaving",
+        "completed",
+      ],
+      work_status: ["pending", "in_progress", "completed"],
+    },
   },
 } as const
