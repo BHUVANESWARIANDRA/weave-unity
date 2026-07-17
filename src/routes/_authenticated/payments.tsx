@@ -45,7 +45,7 @@ function PaymentsPage() {
   }
 
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const wages = rows.filter((r) => r.payment_type === "wage").reduce((s, r) => s + Number(r.amount || 0), 0);
+  const wages = rows.filter((r) => r.payment_type === "weaver_payment").reduce((s, r) => s + Number(r.amount || 0), 0);
   const advances = rows.filter((r) => r.payment_type === "advance").reduce((s, r) => s + Number(r.amount || 0), 0);
 
   return (
