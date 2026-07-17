@@ -69,10 +69,9 @@ function PaymentsPage() {
                     <Select value={form.payment_type} onValueChange={(v) => setForm({ ...form, payment_type: v as PayType })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="wage">Wage</SelectItem>
-                        <SelectItem value="bonus">Bonus</SelectItem>
+                        <SelectItem value="weaver_payment">Weaver Payment</SelectItem>
                         <SelectItem value="advance">Advance</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="govt_incentive">Govt Incentive</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
