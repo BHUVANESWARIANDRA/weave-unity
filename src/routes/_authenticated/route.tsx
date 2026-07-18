@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } 
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, PackagePlus, Share2, Activity, Users, ShoppingBag,
-  Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown,
+  Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown, Boxes,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile, useUserRoles } from "@/hooks/use-auth";
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/raw-materials", label: "Raw Materials", icon: Boxes },
   { to: "/yarn-receipts", label: "Receive Cotton Yarn", icon: PackagePlus },
   { to: "/yarn-distributions", label: "Yarn Distribution", icon: Share2 },
   { to: "/production", label: "Production Tracking", icon: Activity },

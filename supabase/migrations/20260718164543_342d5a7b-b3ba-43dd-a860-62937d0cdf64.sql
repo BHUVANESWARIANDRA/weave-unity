@@ -1,0 +1,1 @@
+ALTER TABLE public.yarn_receipts ADD COLUMN IF NOT EXISTS lot_number text;

@@ -439,6 +439,7 @@ export type Database = {
           created_by: string | null
           id: string
           invoice_no: string | null
+          lot_number: string | null
           notes: string | null
           received_on: string
           supplier: string
@@ -452,6 +453,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           invoice_no?: string | null
+          lot_number?: string | null
           notes?: string | null
           received_on?: string
           supplier: string
@@ -465,6 +467,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           invoice_no?: string | null
+          lot_number?: string | null
           notes?: string | null
           received_on?: string
           supplier?: string
