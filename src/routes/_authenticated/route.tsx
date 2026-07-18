@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } 
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, PackagePlus, Share2, Activity, Users, ShoppingBag,
-  Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown,
+  Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown, Boxes,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile, useUserRoles } from "@/hooks/use-auth";
