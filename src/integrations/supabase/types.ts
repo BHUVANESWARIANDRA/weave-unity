@@ -394,33 +394,54 @@ export type Database = {
           created_at: string
           created_by: string | null
           distributed_on: string
+          expected_completion_date: string | null
+          expected_quantity: number | null
           id: string
+          product_type: string | null
           purpose: string | null
+          remarks: string | null
+          status: string
           updated_at: string
           weaver_id: string
           weight_kg: number
+          work_order_id: string | null
+          yarn_receipt_id: string | null
           yarn_type: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           distributed_on?: string
+          expected_completion_date?: string | null
+          expected_quantity?: number | null
           id?: string
+          product_type?: string | null
           purpose?: string | null
+          remarks?: string | null
+          status?: string
           updated_at?: string
           weaver_id: string
           weight_kg?: number
+          work_order_id?: string | null
+          yarn_receipt_id?: string | null
           yarn_type: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
           distributed_on?: string
+          expected_completion_date?: string | null
+          expected_quantity?: number | null
           id?: string
+          product_type?: string | null
           purpose?: string | null
+          remarks?: string | null
+          status?: string
           updated_at?: string
           weaver_id?: string
           weight_kg?: number
+          work_order_id?: string | null
+          yarn_receipt_id?: string | null
           yarn_type?: string
         }
         Relationships: [
@@ -429,6 +450,20 @@ export type Database = {
             columns: ["weaver_id"]
             isOneToOne: false
             referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "yarn_distributions_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "yarn_distributions_yarn_receipt_id_fkey"
+            columns: ["yarn_receipt_id"]
+            isOneToOne: false
+            referencedRelation: "yarn_receipts"
             referencedColumns: ["id"]
           },
         ]

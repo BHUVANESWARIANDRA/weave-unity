@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.create_work_order_for_distribution() FROM PUBLIC, anon, authenticated;
