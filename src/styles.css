@@ -145,6 +145,33 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* Role-based themes — override --brand/--primary/--accent-orange for the layout scope */
+[data-role="admin"] {
+  --brand: oklch(0.28 0.09 260);
+  --primary: oklch(0.28 0.09 260);
+  --accent-orange: oklch(0.78 0.15 85);
+  --accent-orange-foreground: oklch(0.2 0.05 260);
+  --brand-soft: oklch(0.96 0.02 260);
+}
+[data-role="officer"] {
+  --brand: oklch(0.52 0.16 155);
+  --primary: oklch(0.52 0.16 155);
+  --accent-orange: oklch(0.68 0.15 145);
+  --brand-soft: oklch(0.96 0.04 155);
+}
+[data-role="weaver"] {
+  --brand: oklch(0.48 0.09 55);
+  --primary: oklch(0.48 0.09 55);
+  --accent-orange: oklch(0.72 0.12 60);
+  --brand-soft: oklch(0.96 0.03 70);
+}
+[data-role="government"] {
+  --brand: oklch(0.42 0.17 300);
+  --primary: oklch(0.42 0.17 300);
+  --accent-orange: oklch(0.62 0.20 300);
+  --brand-soft: oklch(0.96 0.03 300);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
