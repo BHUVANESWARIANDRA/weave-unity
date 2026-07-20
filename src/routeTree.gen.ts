@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedYarnReceiptsRouteImport } from './routes/_authenticated/yarn-receipts'
 import { Route as AuthenticatedYarnDistributionsRouteImport } from './routes/_authenticated/yarn-distributions'
 import { Route as AuthenticatedWeaversRouteImport } from './routes/_authenticated/weavers'
+import { Route as AuthenticatedUserManagementRouteImport } from './routes/_authenticated/user-management'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSchemesRouteImport } from './routes/_authenticated/schemes'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -62,6 +63,12 @@ const AuthenticatedWeaversRoute = AuthenticatedWeaversRouteImport.update({
   path: '/weavers',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUserManagementRoute =
+  AuthenticatedUserManagementRouteImport.update({
+    id: '/user-management',
+    path: '/user-management',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -124,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AuthenticatedReportsRoute
   '/schemes': typeof AuthenticatedSchemesRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/user-management': typeof AuthenticatedUserManagementRoute
   '/weavers': typeof AuthenticatedWeaversRoute
   '/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
@@ -141,6 +149,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AuthenticatedReportsRoute
   '/schemes': typeof AuthenticatedSchemesRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/user-management': typeof AuthenticatedUserManagementRoute
   '/weavers': typeof AuthenticatedWeaversRoute
   '/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
@@ -160,6 +169,7 @@ export interface FileRoutesById {
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/schemes': typeof AuthenticatedSchemesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/user-management': typeof AuthenticatedUserManagementRoute
   '/_authenticated/weavers': typeof AuthenticatedWeaversRoute
   '/_authenticated/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/_authenticated/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/schemes'
     | '/settings'
+    | '/user-management'
     | '/weavers'
     | '/yarn-distributions'
     | '/yarn-receipts'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/schemes'
     | '/settings'
+    | '/user-management'
     | '/weavers'
     | '/yarn-distributions'
     | '/yarn-receipts'
@@ -214,6 +226,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reports'
     | '/_authenticated/schemes'
     | '/_authenticated/settings'
+    | '/_authenticated/user-management'
     | '/_authenticated/weavers'
     | '/_authenticated/yarn-distributions'
     | '/_authenticated/yarn-receipts'
@@ -275,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/weavers'
       fullPath: '/weavers'
       preLoaderRoute: typeof AuthenticatedWeaversRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/user-management': {
+      id: '/_authenticated/user-management'
+      path: '/user-management'
+      fullPath: '/user-management'
+      preLoaderRoute: typeof AuthenticatedUserManagementRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -353,6 +373,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSchemesRoute: typeof AuthenticatedSchemesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedUserManagementRoute: typeof AuthenticatedUserManagementRoute
   AuthenticatedWeaversRoute: typeof AuthenticatedWeaversRoute
   AuthenticatedYarnDistributionsRoute: typeof AuthenticatedYarnDistributionsRoute
   AuthenticatedYarnReceiptsRoute: typeof AuthenticatedYarnReceiptsRoute
@@ -368,6 +389,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSchemesRoute: AuthenticatedSchemesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedUserManagementRoute: AuthenticatedUserManagementRoute,
   AuthenticatedWeaversRoute: AuthenticatedWeaversRoute,
   AuthenticatedYarnDistributionsRoute: AuthenticatedYarnDistributionsRoute,
   AuthenticatedYarnReceiptsRoute: AuthenticatedYarnReceiptsRoute,
