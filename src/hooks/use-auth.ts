@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-export type UserRole = "admin" | "officer" | "weaver";
+export type UserRole = "admin" | "officer" | "weaver" | "government";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -63,3 +63,18 @@ export function useUserRoles(userId: string | undefined) {
   }, [userId]);
   return roles;
 }
+
+// Priority: admin > officer > government > weaver
+export function primaryRole(roles: UserRole[]): UserRole {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("officer")) return "officer";
+  if (roles.includes("government")) return "government";
+  return "weaver";
+}
+
+export const ROLE_LABEL: Record<UserRole, string> = {
+  admin: "Administrator",
+  officer: "Society Officer",
+  weaver: "Weaver",
+  government: "Government Officer",
+};
