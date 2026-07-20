@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Boxes, Users, Factory, IndianRupee, TrendingUp, PackageCheck,
-  Truck, ClipboardCheck, Wrench, Sparkles,
+  Truck, ClipboardCheck, Wrench, Sparkles, Landmark, ShoppingBag, Wallet, Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +12,24 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth, useUserRoles, primaryRole } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — WeaveTrack" }] }),
-  component: DashboardPage,
+  component: DashboardRouter,
 });
+
+function DashboardRouter() {
+  const { user } = useAuth();
+  const roles = useUserRoles(user?.id);
+  const role = primaryRole(roles);
+  if (role === "weaver") return <WeaverDashboard />;
+  if (role === "government") return <GovernmentDashboard />;
+  return <DashboardPage />;
+}
+
 
 type Stats = {
   yarnStock: number; weavers: number; production: number; payments: number;
@@ -234,6 +246,102 @@ function Kpi({ title, value, icon: Icon, trend, tone = "blue" }: {
     </Card>
   );
 }
+
+function WeaverDashboard() {
+  const { user } = useAuth();
+  const [data, setData] = useState({ assigned: 0, pending: 0, completed: 0, earnings: 0, current: "—" });
+  const [orders, setOrders] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data: weaver } = await supabase.from("weavers").select("id").eq("user_id", user.id).maybeSingle();
+      if (!weaver) return;
+      const [{ data: wo }, { data: pays }, { data: dist }] = await Promise.all([
+        supabase.from("work_orders").select("id, order_no, product, quantity, status, delivery_date").eq("weaver_id", weaver.id).order("created_at", { ascending: false }),
+        supabase.from("payments").select("amount, status").eq("weaver_id", weaver.id),
+        supabase.from("yarn_distributions").select("quantity_kg").eq("weaver_id", weaver.id),
+      ]);
+      const pending = (wo ?? []).filter((o: any) => o.status !== "completed").length;
+      const completed = (wo ?? []).filter((o: any) => o.status === "completed").length;
+      const earnings = (pays ?? []).filter((p: any) => p.status === "paid").reduce((s, p: any) => s + Number(p.amount || 0), 0);
+      const assigned = (dist ?? []).reduce((s, d: any) => s + Number(d.quantity_kg || 0), 0);
+      const current = (wo ?? []).find((o: any) => o.status === "in_progress")?.product || (wo ?? [])[0]?.product || "—";
+      setData({ assigned, pending, completed, earnings, current });
+      setOrders(wo ?? []);
+    })();
+  }, [user]);
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-[linear-gradient(120deg,var(--brand)_0%,var(--accent-orange)_120%)] p-6 text-white sm:p-8">
+        <p className="text-xs font-medium uppercase tracking-widest text-white/80">My Loom</p>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Every thread tells your story</h1>
+        <p className="mt-2 text-sm text-white/85">Track your assigned work, current production stage and earnings — all in one place.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi title="Cotton Assigned (kg)" value={data.assigned.toLocaleString()} icon={Boxes} />
+        <Kpi title="Current Stage" value={data.current} icon={Activity} tone="orange" />
+        <Kpi title="Pending Work" value={String(data.pending)} icon={Wrench} />
+        <Kpi title="Total Earnings" value={`₹${data.earnings.toLocaleString()}`} icon={IndianRupee} tone="orange" />
+      </div>
+      <Card><CardHeader><CardTitle>My Work Orders</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto"><Table>
+          <TableHeader><TableRow><TableHead>Order #</TableHead><TableHead>Product</TableHead><TableHead>Qty</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {orders.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">No work assigned yet</TableCell></TableRow>}
+            {orders.map((o) => (
+              <TableRow key={o.id}>
+                <TableCell className="font-medium">{o.order_no}</TableCell>
+                <TableCell>{o.product}</TableCell>
+                <TableCell>{o.quantity}</TableCell>
+                <TableCell>{o.delivery_date || "—"}</TableCell>
+                <TableCell><StatusBadge status={o.status} /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table></CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function GovernmentDashboard() {
+  const [data, setData] = useState({ weavers: 0, distributed: 0, production: 0, beneficiaries: 0 });
+  useEffect(() => {
+    (async () => {
+      const [{ count: weavers }, { data: dist }, { count: production }, { count: bene }] = await Promise.all([
+        supabase.from("weavers").select("*", { count: "exact", head: true }),
+        supabase.from("yarn_distributions").select("quantity_kg"),
+        supabase.from("finished_products").select("*", { count: "exact", head: true }),
+        supabase.from("scheme_enrollments").select("*", { count: "exact", head: true }),
+      ]);
+      const distributed = (dist ?? []).reduce((s, d: any) => s + Number(d.quantity_kg || 0), 0);
+      setData({ weavers: weavers ?? 0, distributed, production: production ?? 0, beneficiaries: bene ?? 0 });
+    })();
+  }, []);
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-[linear-gradient(120deg,var(--brand)_0%,var(--accent-orange)_120%)] p-6 text-white sm:p-8">
+        <p className="text-xs font-medium uppercase tracking-widest text-white/80">Government Oversight</p>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Handloom Cooperative Insights</h1>
+        <p className="mt-2 text-sm text-white/85">Read-only oversight across weavers, yarn distribution, production and welfare schemes.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi title="Total Weavers" value={data.weavers.toLocaleString()} icon={Users} />
+        <Kpi title="Cotton Distributed (kg)" value={data.distributed.toLocaleString()} icon={Truck} tone="orange" />
+        <Kpi title="Monthly Production" value={data.production.toLocaleString()} icon={ShoppingBag} />
+        <Kpi title="Scheme Beneficiaries" value={data.beneficiaries.toLocaleString()} icon={Landmark} tone="orange" />
+      </div>
+      <Card><CardHeader><CardTitle>Access Notice</CardTitle></CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          As a Government Officer, your access is <span className="font-medium text-foreground">read-only</span>. You can review production, distribution, payments and scheme reports across the cooperative network.
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
