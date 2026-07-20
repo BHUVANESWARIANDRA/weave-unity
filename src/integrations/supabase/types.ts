@@ -521,7 +521,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      app_role: "admin" | "officer" | "weaver"
+      app_role: "admin" | "officer" | "weaver" | "government"
       dispatch_status: "in_stock" | "dispatched"
       payment_type: "weaver_payment" | "govt_incentive" | "advance"
       work_stage:
@@ -659,7 +659,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "officer", "weaver"],
+      app_role: ["admin", "officer", "weaver", "government"],
       dispatch_status: ["in_stock", "dispatched"],
       payment_type: ["weaver_payment", "govt_incentive", "advance"],
       work_stage: [
