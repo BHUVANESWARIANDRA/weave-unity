@@ -172,6 +172,50 @@ export type Database = {
           },
         ]
       }
+      production_stages: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          remarks: string | null
+          stage: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+          work_order_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          remarks?: string | null
+          stage: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          work_order_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          remarks?: string | null
+          stage?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          work_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_stages_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
