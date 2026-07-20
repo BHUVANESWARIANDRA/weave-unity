@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Boxes, Users, Factory, IndianRupee, TrendingUp, PackageCheck,
-  Truck, ClipboardCheck, Wrench, Sparkles,
+  Truck, ClipboardCheck, Wrench, Sparkles, Landmark, ShoppingBag, Wallet, Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +12,23 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth, useUserRoles, primaryRole, ROLE_LABEL } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — WeaveTrack" }] }),
-  component: DashboardPage,
+  component: DashboardRouter,
 });
+
+function DashboardRouter() {
+  const { user } = useAuth();
+  const roles = useUserRoles(user?.id);
+  const role = primaryRole(roles);
+  if (role === "weaver") return <WeaverDashboard />;
+  if (role === "government") return <GovernmentDashboard />;
+  return <DashboardPage />;
+}
+
 
 type Stats = {
   yarnStock: number; weavers: number; production: number; payments: number;
