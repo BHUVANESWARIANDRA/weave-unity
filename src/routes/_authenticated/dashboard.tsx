@@ -12,8 +12,9 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth, useUserRoles, primaryRole, ROLE_LABEL } from "@/hooks/use-auth";
+import { useAuth, useUserRoles, primaryRole } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — WeaveTrack" }] }),
