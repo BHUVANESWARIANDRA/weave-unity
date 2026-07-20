@@ -21,7 +21,7 @@ export const Route = createFileRoute("/register")({
   component: RegisterPage,
 });
 
-type Role = "officer" | "weaver" | "admin";
+type Role = "officer" | "weaver" | "admin" | "government";
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -134,8 +134,10 @@ function RegisterPage() {
                   <SelectContent>
                     <SelectItem value="officer">Society Officer</SelectItem>
                     <SelectItem value="weaver">Weaver</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="admin">Administrator</SelectItem>
+                    <SelectItem value="government">Government Officer (read-only)</SelectItem>
                   </SelectContent>
+
                 </Select>
               </div>
               <div className="space-y-2">

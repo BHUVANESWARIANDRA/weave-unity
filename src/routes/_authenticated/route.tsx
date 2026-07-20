@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, PackagePlus, Share2, Activity, Users, ShoppingBag,
   Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown, Boxes,
+  UserCog, ShieldCheck, FileBarChart,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth, useProfile, useUserRoles } from "@/hooks/use-auth";
+import { useAuth, useProfile, useUserRoles, primaryRole, ROLE_LABEL, type UserRole } from "@/hooks/use-auth";
 import { WeaveMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,23 +28,56 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthedLayout,
 });
 
-const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/raw-materials", label: "Raw Materials", icon: Boxes },
-  { to: "/yarn-receipts", label: "Receive Cotton Yarn", icon: PackagePlus },
-  { to: "/yarn-distributions", label: "Yarn Distribution", icon: Share2 },
-  { to: "/production", label: "Production Tracking", icon: Activity },
-  { to: "/weavers", label: "Weavers", icon: Users },
-  { to: "/finished-products", label: "Finished Products", icon: ShoppingBag },
-  { to: "/payments", label: "Payments", icon: Wallet },
-  { to: "/schemes", label: "Government Schemes", icon: Landmark },
-  { to: "/reports", label: "Reports & Analytics", icon: BarChart3 },
-  { to: "/notifications", label: "Notifications", icon: Bell },
-  { to: "/settings", label: "Settings", icon: Settings },
-] as const;
+type NavItem = { to: string; label: string; icon: any };
 
-function SidebarBody({ onNav }: { onNav?: () => void }) {
+const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
+  admin: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/weavers", label: "Manage Weavers", icon: Users },
+    { to: "/raw-materials", label: "Raw Materials", icon: Boxes },
+    { to: "/yarn-receipts", label: "Receive Cotton Yarn", icon: PackagePlus },
+    { to: "/yarn-distributions", label: "Yarn Distribution", icon: Share2 },
+    { to: "/production", label: "Production Tracking", icon: Activity },
+    { to: "/finished-products", label: "Finished Products", icon: ShoppingBag },
+    { to: "/payments", label: "Payments", icon: Wallet },
+    { to: "/schemes", label: "Government Schemes", icon: Landmark },
+    { to: "/reports", label: "Reports & Analytics", icon: BarChart3 },
+    { to: "/user-management", label: "User Management", icon: UserCog },
+    { to: "/notifications", label: "Notifications", icon: Bell },
+    { to: "/settings", label: "Settings", icon: Settings },
+  ],
+  officer: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/yarn-receipts", label: "Receive Cotton Yarn", icon: PackagePlus },
+    { to: "/yarn-distributions", label: "Yarn Distribution", icon: Share2 },
+    { to: "/production", label: "Production Tracking", icon: Activity },
+    { to: "/finished-products", label: "Collect Finished Products", icon: ShoppingBag },
+    { to: "/payments", label: "Payments", icon: Wallet },
+    { to: "/reports", label: "Daily Reports", icon: BarChart3 },
+    { to: "/notifications", label: "Notifications", icon: Bell },
+    { to: "/settings", label: "Settings", icon: Settings },
+  ],
+  weaver: [
+    { to: "/dashboard", label: "My Dashboard", icon: LayoutDashboard },
+    { to: "/production", label: "My Work Orders", icon: Activity },
+    { to: "/payments", label: "My Payments", icon: Wallet },
+    { to: "/schemes", label: "Government Schemes", icon: Landmark },
+    { to: "/notifications", label: "Notifications", icon: Bell },
+    { to: "/settings", label: "My Profile", icon: Settings },
+  ],
+  government: [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/production", label: "Production Reports", icon: Activity },
+    { to: "/raw-materials", label: "Stock Reports", icon: Boxes },
+    { to: "/payments", label: "Payment Reports", icon: Wallet },
+    { to: "/schemes", label: "Scheme Reports", icon: Landmark },
+    { to: "/reports", label: "Analytics", icon: FileBarChart },
+  ],
+};
+
+function SidebarBody({ role, onNav }: { role: UserRole; onNav?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const items = NAV_BY_ROLE[role];
   return (
     <div className="flex h-full flex-col bg-white">
       <div className="flex items-center gap-3 border-b px-5 py-5">
@@ -55,8 +89,13 @@ function SidebarBody({ onNav }: { onNav?: () => void }) {
           <div className="text-[11px] text-muted-foreground leading-tight">Cotton Handloom<br />Management System</div>
         </div>
       </div>
+      <div className="border-b px-5 py-3">
+        <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-primary" /> {ROLE_LABEL[role]} Portal
+        </div>
+      </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-        {NAV.map((item) => {
+        {items.map((item) => {
           const active = pathname === item.to;
           const Icon = item.icon;
           return (
@@ -85,9 +124,19 @@ function AuthedLayout() {
   const { user } = useAuth();
   const profile = useProfile(user?.id);
   const roles = useUserRoles(user?.id);
-  const roleLabel = roles.includes("admin") ? "Admin" : roles.includes("officer") ? "Society Officer" : "Weaver";
+  const role = primaryRole(roles);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const initials = (profile?.full_name || user?.email || "U").slice(0, 2).toUpperCase();
   const [unread, setUnread] = useState(0);
+
+  // Guard: block routes not permitted for this role
+  useEffect(() => {
+    if (!user || roles.length === 0) return;
+    const allowed = NAV_BY_ROLE[role].map((n) => n.to);
+    if (!allowed.includes(pathname) && pathname !== "/dashboard") {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [pathname, role, user, roles.length, navigate]);
 
   useEffect(() => {
     if (!user) return;
@@ -101,10 +150,10 @@ function AuthedLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[oklch(0.985_0.005_255)]">
+    <div data-role={role} className="flex min-h-screen bg-[oklch(0.985_0.005_255)]">
       <Toaster />
       <aside className="hidden w-64 shrink-0 border-r lg:block">
-        <SidebarBody />
+        <SidebarBody role={role} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-white px-4 sm:px-6">
@@ -113,15 +162,15 @@ function AuthedLayout() {
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="lg:hidden"><Menu className="h-5 w-5" /></Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0"><SidebarBody /></SheetContent>
+              <SheetContent side="left" className="w-72 p-0"><SidebarBody role={role} /></SheetContent>
             </Sheet>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-sm font-semibold sm:text-base">
-                <span className="truncate">Welcome back, {profile?.full_name?.split(" ")[0] || "Officer"}</span>
+                <span className="truncate">Welcome back, {profile?.full_name?.split(" ")[0] || ROLE_LABEL[role]}</span>
                 <span className="hidden sm:inline">👋</span>
               </div>
               <p className="truncate text-xs text-muted-foreground">
-                {profile?.society_name || "Handloom Cooperative Society"}
+                {profile?.society_name || `${ROLE_LABEL[role]} • WeaveTrack`}
               </p>
             </div>
           </div>
@@ -143,7 +192,7 @@ function AuthedLayout() {
                   </Avatar>
                   <div className="hidden text-left sm:block">
                     <div className="text-sm font-medium leading-tight">{profile?.full_name || user?.email}</div>
-                    <div className="text-[11px] text-muted-foreground leading-tight">{roleLabel}</div>
+                    <div className="text-[11px] text-muted-foreground leading-tight">{ROLE_LABEL[role]}</div>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>
