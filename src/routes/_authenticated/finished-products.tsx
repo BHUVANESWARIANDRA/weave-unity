@@ -98,13 +98,6 @@ function FinishedProductsPage() {
       status: "in_stock",
     });
     if (error) return toast.error(error.message);
-    // Mark work order as collected (uses existing 'completed' status; append a note event)
-    await supabase.from("work_order_events").insert({
-      work_order_id: form.work_order_id,
-      event: "collected",
-      note: `Received ${form.quantity} × ${form.product} (Grade ${form.quality_grade})`,
-      created_by: user?.id ?? null,
-    });
     toast.success("Product received & added to inventory");
     setOpen(false);
     setForm((f) => ({ ...f, work_order_id: "", weaver_id: "", weaver_name: "", product: "", quantity: 1, remarks: "" }));
