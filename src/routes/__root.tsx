@@ -81,19 +81,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "WeaveTrack manages the full handloom production process for cooperative societies — from NHDC yarn receipt to final dispatch.",
+          "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch.",
       },
       { name: "author", content: "WeaveTrack" },
       { property: "og:title", content: "WeaveTrack — Handloom Cooperative Suite" },
       {
         property: "og:description",
         content:
-          "Production management for Handloom Cooperative Societies, from NHDC yarn receipt to dispatch.",
+          "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch.",
       },
 
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "WeaveTrack — Handloom Cooperative Suite" },
+      { name: "twitter:description", content: "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3a0b2c66-92d1-406c-9c10-606d26787cf4/id-preview-1fd1eb96--aa675e29-1950-41d6-a48d-fd4a54150ca2.lovable.app-1784565804753.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3a0b2c66-92d1-406c-9c10-606d26787cf4/id-preview-1fd1eb96--aa675e29-1950-41d6-a48d-fd4a54150ca2.lovable.app-1784565804753.png" },
     ],
     links: [
       {
