@@ -23,7 +23,11 @@ export type Database = {
           finished_on: string
           id: string
           product: string
+          product_type: string | null
+          quality_grade: string | null
           quantity: number
+          received_by: string | null
+          remarks: string | null
           status: Database["public"]["Enums"]["dispatch_status"]
           updated_at: string
           weaver_id: string | null
@@ -37,7 +41,11 @@ export type Database = {
           finished_on?: string
           id?: string
           product: string
+          product_type?: string | null
+          quality_grade?: string | null
           quantity?: number
+          received_by?: string | null
+          remarks?: string | null
           status?: Database["public"]["Enums"]["dispatch_status"]
           updated_at?: string
           weaver_id?: string | null
@@ -51,7 +59,11 @@ export type Database = {
           finished_on?: string
           id?: string
           product?: string
+          product_type?: string | null
+          quality_grade?: string | null
           quantity?: number
+          received_by?: string | null
+          remarks?: string | null
           status?: Database["public"]["Enums"]["dispatch_status"]
           updated_at?: string
           weaver_id?: string | null
@@ -566,7 +578,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "officer" | "weaver" | "government"
-      dispatch_status: "in_stock" | "dispatched"
+      dispatch_status: "in_stock" | "dispatched" | "collected"
       payment_type: "weaver_payment" | "govt_incentive" | "advance"
       work_stage:
         | "thread_winding"
@@ -704,7 +716,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "officer", "weaver", "government"],
-      dispatch_status: ["in_stock", "dispatched"],
+      dispatch_status: ["in_stock", "dispatched", "collected"],
       payment_type: ["weaver_payment", "govt_incentive", "advance"],
       work_stage: [
         "thread_winding",
