@@ -38,10 +38,14 @@ function PaymentsPage() {
   useEffect(() => { load(); }, []);
 
   async function submit() {
+    if (!form.weaver_id) return toast.error("Please select a weaver");
+    if (!form.amount || form.amount <= 0) return toast.error("Enter a valid amount");
     const { data: userData } = await supabase.auth.getUser();
     const { error } = await supabase.from("payments").insert({ ...form, created_by: userData.user?.id });
     if (error) return toast.error(error.message);
-    toast.success("Payment recorded"); setOpen(false); load();
+    toast.success("Payment recorded"); setOpen(false);
+    setForm({ weaver_id: "", amount: 0, payment_type: "weaver_payment", notes: "", paid_on: new Date().toISOString().slice(0, 10) });
+    load();
   }
 
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
