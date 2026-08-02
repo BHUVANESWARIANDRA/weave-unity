@@ -89,6 +89,8 @@ export type Database = {
       govt_schemes: {
         Row: {
           active: boolean
+          benefit_amount: number | null
+          category: string | null
           created_at: string
           description: string | null
           id: string
@@ -97,6 +99,8 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          benefit_amount?: number | null
+          category?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -105,6 +109,8 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          benefit_amount?: number | null
+          category?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -260,24 +266,51 @@ export type Database = {
       }
       scheme_enrollments: {
         Row: {
+          amount_received: number
+          applied_date: string
           created_at: string
+          eligible: boolean
           enrolled_on: string
           id: string
+          next_renewal_date: string | null
+          remarks: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           scheme_id: string
+          status: Database["public"]["Enums"]["scheme_status"]
+          updated_at: string
           weaver_id: string
         }
         Insert: {
+          amount_received?: number
+          applied_date?: string
           created_at?: string
+          eligible?: boolean
           enrolled_on?: string
           id?: string
+          next_renewal_date?: string | null
+          remarks?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           scheme_id: string
+          status?: Database["public"]["Enums"]["scheme_status"]
+          updated_at?: string
           weaver_id: string
         }
         Update: {
+          amount_received?: number
+          applied_date?: string
           created_at?: string
+          eligible?: boolean
           enrolled_on?: string
           id?: string
+          next_renewal_date?: string | null
+          remarks?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           scheme_id?: string
+          status?: Database["public"]["Enums"]["scheme_status"]
+          updated_at?: string
           weaver_id?: string
         }
         Relationships: [
@@ -580,6 +613,7 @@ export type Database = {
       app_role: "admin" | "officer" | "weaver" | "government"
       dispatch_status: "in_stock" | "dispatched" | "collected"
       payment_type: "weaver_payment" | "govt_incentive" | "advance"
+      scheme_status: "pending" | "approved" | "rejected"
       work_stage:
         | "thread_winding"
         | "warp_preparation"
@@ -718,6 +752,7 @@ export const Constants = {
       app_role: ["admin", "officer", "weaver", "government"],
       dispatch_status: ["in_stock", "dispatched", "collected"],
       payment_type: ["weaver_payment", "govt_incentive", "advance"],
+      scheme_status: ["pending", "approved", "rejected"],
       work_stage: [
         "thread_winding",
         "warp_preparation",
