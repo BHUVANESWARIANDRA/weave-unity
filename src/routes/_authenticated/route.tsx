@@ -53,7 +53,9 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: "/production", label: "Production Tracking", icon: Activity },
     { to: "/finished-products", label: "Collect Finished Products", icon: ShoppingBag },
     { to: "/payments", label: "Payments", icon: Wallet },
+    { to: "/schemes", label: "Government Schemes", icon: Landmark },
     { to: "/reports", label: "Daily Reports", icon: BarChart3 },
+
     { to: "/notifications", label: "Notifications", icon: Bell },
     { to: "/settings", label: "Settings", icon: Settings },
   ],
