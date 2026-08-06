@@ -156,6 +156,16 @@ function ReportsPage() {
   const [orders, setOrders] = useState<Row[]>([]);
   const [payments, setPayments] = useState<Row[]>([]);
   const [enrollments, setEnrollments] = useState<Row[]>([]);
+  const [society, setSociety] = useState("");
+
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from("profiles").select("society_name").eq("id", user.id).maybeSingle()
+      .then(({ data }) => setSociety(data?.society_name || ""));
+  }, [user?.id]);
+
+  const range = { from, to };
+
 
   useEffect(() => {
     if (!canAccess) return;
