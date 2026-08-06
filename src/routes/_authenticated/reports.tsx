@@ -106,6 +106,29 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   );
 }
 
+/** Report section with a table plus PDF / Excel / CSV export of the same data. */
+function ReportSection({
+  title, cols, rows, empty, society, dateRange, filename,
+}: {
+  title: string;
+  cols: string[];
+  rows: (string | number)[][];
+  empty: string;
+  society?: string;
+  dateRange?: { from?: string; to?: string };
+  filename?: string;
+}) {
+  return (
+    <Section
+      title={title}
+      action={<ExportMenu title={title} cols={cols} rows={rows} society={society} dateRange={dateRange} filename={filename} />}
+    >
+      <ReportTable cols={cols} rows={rows} empty={empty} />
+    </Section>
+  );
+}
+
+
 function ReportsPage() {
   const { user } = useAuth();
   const roles = useUserRoles(user?.id);
