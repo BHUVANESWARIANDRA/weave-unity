@@ -198,7 +198,7 @@ function ReportsPage() {
     dists.forEach((d) => {
       if (d.yarn_receipt_id) used[d.yarn_receipt_id] = (used[d.yarn_receipt_id] || 0) + num(d.weight_kg);
     });
-    return receipts.map((r) => ({
+    return receipts.map((r): Row => ({
       ...r,
       used: used[r.id] || 0,
       remaining: Math.max(0, num(r.weight_kg) - (used[r.id] || 0)),
