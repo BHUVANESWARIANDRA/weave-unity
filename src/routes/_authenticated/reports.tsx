@@ -9,12 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Activity, Users, Boxes, Wallet, Landmark, Download, AlertTriangle,
+  Activity, Users, Boxes, Wallet, Landmark, AlertTriangle,
 } from "lucide-react";
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
@@ -65,18 +64,6 @@ function periodKey(date: string, period: "daily" | "weekly" | "monthly" | "yearl
   const day = dt.getUTCDay();
   dt.setUTCDate(dt.getUTCDate() - ((day + 6) % 7));
   return dt.toISOString().slice(0, 10);
-}
-
-function toCsv(rows: Row[], name: string) {
-  if (rows.length === 0) return;
-  const cols = Object.keys(rows[0]);
-  const body = [cols.join(","), ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
-  const url = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 function Kpi({ icon: Icon, label, value, hint }: { icon: any; label: string; value: string; hint?: string }) {
