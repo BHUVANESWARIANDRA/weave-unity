@@ -3,16 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useUserRoles, primaryRole } from "@/hooks/use-auth";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { ExportMenu } from "@/components/report-export-menu";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Activity, Users, Boxes, Wallet, Landmark, Download, AlertTriangle,
+  Activity, Users, Boxes, Wallet, Landmark, AlertTriangle,
 } from "lucide-react";
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
@@ -65,18 +66,6 @@ function periodKey(date: string, period: "daily" | "weekly" | "monthly" | "yearl
   return dt.toISOString().slice(0, 10);
 }
 
-function toCsv(rows: Row[], name: string) {
-  if (rows.length === 0) return;
-  const cols = Object.keys(rows[0]);
-  const body = [cols.join(","), ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
-  const url = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function Kpi({ icon: Icon, label, value, hint }: { icon: any; label: string; value: string; hint?: string }) {
   return (
     <Card>
@@ -106,6 +95,29 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   );
 }
 
+/** Report section with a table plus PDF / Excel / CSV export of the same data. */
+function ReportSection({
+  title, cols, rows, empty, society, dateRange, filename,
+}: {
+  title: string;
+  cols: string[];
+  rows: (string | number)[][];
+  empty: string;
+  society?: string;
+  dateRange?: { from?: string; to?: string };
+  filename?: string;
+}) {
+  return (
+    <Section
+      title={title}
+      action={<ExportMenu title={title} cols={cols} rows={rows} society={society} dateRange={dateRange} filename={filename} />}
+    >
+      <ReportTable cols={cols} rows={rows} empty={empty} />
+    </Section>
+  );
+}
+
+
 function ReportsPage() {
   const { user } = useAuth();
   const roles = useUserRoles(user?.id);
@@ -131,6 +143,16 @@ function ReportsPage() {
   const [orders, setOrders] = useState<Row[]>([]);
   const [payments, setPayments] = useState<Row[]>([]);
   const [enrollments, setEnrollments] = useState<Row[]>([]);
+  const [society, setSociety] = useState("");
+
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from("profiles").select("society_name").eq("id", user.id).maybeSingle()
+      .then(({ data }) => setSociety(data?.society_name || ""));
+  }, [user?.id]);
+
+  const range = { from, to };
+
 
   useEffect(() => {
     if (!canAccess) return;
@@ -421,58 +443,69 @@ function ReportsPage() {
 
         {/* Production */}
         <TabsContent value="production" className="mt-4 space-y-6">
-          <Section
-            title={`${period[0].toUpperCase()}${period.slice(1)} Production`}
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(productionSeries.map((r) => ({ period: r.k, pieces: r.v })), `production-${period}`)}><Download className="mr-2 h-4 w-4" />Export</Button>}
-          >
-            <ReportTable
-              cols={["Period", "Pieces produced"]}
-              rows={productionSeries.map((r) => [r.k, String(r.v)])}
-              empty="No production in the selected range."
-            />
-          </Section>
-          <Section title="Finished Products Detail">
-            <ReportTable
-              cols={["Date", "Product", "Type", "Grade", "Weaver", "Qty"]}
-              rows={fProducts
-                .slice()
-                .sort((a, b) => String(b.finished_on).localeCompare(String(a.finished_on)))
-                .map((p) => [p.finished_on, p.product, p.product_type || "—", p.quality_grade || "—", weaverName[p.weaver_id] || "—", String(p.quantity)])}
-              empty="No finished products in range."
-            />
-          </Section>
+          <ReportSection
+            title={`${period[0].toUpperCase()}${period.slice(1)} Production Report`}
+            society={society}
+            dateRange={range}
+            filename={`production-${period}`}
+            cols={["Period", "Pieces produced"]}
+            rows={productionSeries.map((r) => [r.k, String(r.v)])}
+            empty="No production in the selected range."
+          />
+          <ReportSection
+            title="Finished Products Detail"
+            society={society}
+            dateRange={range}
+            cols={["Date", "Product", "Type", "Grade", "Weaver", "Qty"]}
+            rows={fProducts
+              .slice()
+              .sort((a, b) => String(b.finished_on).localeCompare(String(a.finished_on)))
+              .map((p) => [p.finished_on, p.product, p.product_type || "—", p.quality_grade || "—", weaverName[p.weaver_id] || "—", String(p.quantity)])}
+            empty="No finished products in range."
+          />
         </TabsContent>
 
         {/* Raw material */}
         <TabsContent value="raw" className="mt-4 space-y-6">
-          <Section
+          <ReportSection
             title="Cotton Yarn Received"
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(fReceipts, "yarn-received")}><Download className="mr-2 h-4 w-4" />Export</Button>}
-          >
-            <ReportTable
-              cols={["Date", "Supplier", "Lot", "Yarn type", "Weight (kg)"]}
-              rows={fReceipts.map((r) => [r.received_on, r.supplier, r.lot_number || r.invoice_no || "—", r.yarn_type, num(r.weight_kg).toFixed(2)])}
-              empty="No yarn received in range."
-            />
-          </Section>
-          <Section
+            society={society}
+            dateRange={range}
+            filename="yarn-received"
+            cols={["Date", "Supplier", "Lot", "Yarn type", "Weight (kg)"]}
+            rows={fReceipts.map((r) => [r.received_on, r.supplier, r.lot_number || r.invoice_no || "—", r.yarn_type, num(r.weight_kg).toFixed(2)])}
+            empty="No yarn received in range."
+          />
+          <ReportSection
             title="Yarn Distributed"
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(fDists, "yarn-distributed")}><Download className="mr-2 h-4 w-4" />Export</Button>}
+            society={society}
+            dateRange={range}
+            filename="yarn-distributed"
+            cols={["Date", "Weaver", "Yarn type", "Product", "Weight (kg)", "Status"]}
+            rows={fDists.map((d) => [d.distributed_on, weaverName[d.weaver_id] || "—", d.yarn_type, d.product_type || "—", num(d.weight_kg).toFixed(2), d.status || "—"])}
+            empty="No distributions in range."
+          />
+          <ReportSection
+            title="Stock Report — Current Stock by Lot"
+            society={society}
+            dateRange={range}
+            filename="stock-report"
+            cols={["Lot", "Yarn type", "Received (kg)", "Distributed (kg)", "Remaining (kg)"]}
+            rows={stockByLot.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, num(l.weight_kg).toFixed(2), l.used.toFixed(2), l.remaining.toFixed(2)])}
+            empty="No stock records."
+          />
+          <Section
+            title={`Low Stock (≤ ${LOW_STOCK_KG} kg)`}
+            action={
+              <ExportMenu
+                title={`Low Stock Report (<= ${LOW_STOCK_KG} kg)`}
+                society={society}
+                filename="low-stock-report"
+                cols={["Lot", "Yarn type", "Remaining (kg)"]}
+                rows={lowStock.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, l.remaining.toFixed(2)])}
+              />
+            }
           >
-            <ReportTable
-              cols={["Date", "Weaver", "Yarn type", "Product", "Weight (kg)", "Status"]}
-              rows={fDists.map((d) => [d.distributed_on, weaverName[d.weaver_id] || "—", d.yarn_type, d.product_type || "—", num(d.weight_kg).toFixed(2), d.status || "—"])}
-              empty="No distributions in range."
-            />
-          </Section>
-          <Section title="Current Stock by Lot">
-            <ReportTable
-              cols={["Lot", "Yarn type", "Received (kg)", "Distributed (kg)", "Remaining (kg)"]}
-              rows={stockByLot.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, num(l.weight_kg).toFixed(2), l.used.toFixed(2), l.remaining.toFixed(2)])}
-              empty="No stock records."
-            />
-          </Section>
-          <Section title={`Low Stock (≤ ${LOW_STOCK_KG} kg)`}>
             {lowStock.length === 0 ? (
               <EmptyState title="All lots healthy" description="No lot is below the low-stock threshold." />
             ) : (
@@ -493,30 +526,32 @@ function ReportsPage() {
 
         {/* Weavers */}
         <TabsContent value="weavers" className="mt-4 space-y-6">
-          <Section title="Active Weavers">
-            <ReportTable
-              cols={["Code", "Name", "Status"]}
-              rows={weavers.map((w) => [w.code, w.full_name, w.active ? "Active" : "Inactive"])}
-              empty="No weavers registered."
-            />
-          </Section>
-          <Section
-            title="Productivity & Earnings"
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(productivity, "weaver-productivity")}><Download className="mr-2 h-4 w-4" />Export</Button>}
-          >
-            <ReportTable
-              cols={["Weaver", "Completed orders", "Pieces", "Yarn issued (kg)", "Earnings"]}
-              rows={productivity.map((p) => [p.name, String(p.completed), String(p.pieces), p.yarn.toFixed(2), money(p.earnings)])}
-              empty="No weaver activity in range."
-            />
-          </Section>
-          <Section title="Completed Work Orders">
-            <ReportTable
-              cols={["Order no", "Weaver", "Product", "Qty", "Progress"]}
-              rows={fOrders.filter((o) => o.status === "completed").map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), `${o.progress}%`])}
-              empty="No completed work orders in range."
-            />
-          </Section>
+          <ReportSection
+            title="Weaver Report — Active Weavers"
+            society={society}
+            filename="weaver-report"
+            cols={["Code", "Name", "Status"]}
+            rows={weavers.map((w) => [w.code, w.full_name, w.active ? "Active" : "Inactive"])}
+            empty="No weavers registered."
+          />
+          <ReportSection
+            title="Weaver Productivity & Earnings"
+            society={society}
+            dateRange={range}
+            filename="weaver-productivity"
+            cols={["Weaver", "Completed orders", "Pieces", "Yarn issued (kg)", "Earnings"]}
+            rows={productivity.map((p) => [p.name, String(p.completed), String(p.pieces), p.yarn.toFixed(2), money(p.earnings)])}
+            empty="No weaver activity in range."
+          />
+          <ReportSection
+            title="Completed Work Orders"
+            society={society}
+            dateRange={range}
+            filename="completed-work-orders"
+            cols={["Order no", "Weaver", "Product", "Qty", "Progress"]}
+            rows={fOrders.filter((o) => o.status === "completed").map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), `${o.progress}%`])}
+            empty="No completed work orders in range."
+          />
         </TabsContent>
 
         {/* Payments */}
@@ -526,39 +561,42 @@ function ReportsPage() {
             <Kpi icon={Wallet} label="Payments Recorded" value={String(fPayments.length)} />
             <Kpi icon={AlertTriangle} label="Awaiting Payment" value={String(pendingPayOrders.length)} hint="completed orders unpaid" />
           </div>
-          <Section
-            title="Paid Payments"
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(fPayments, "payments")}><Download className="mr-2 h-4 w-4" />Export</Button>}
-          >
-            <ReportTable
-              cols={["Date", "Weaver", "Type", "Amount"]}
-              rows={fPayments
-                .slice()
-                .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)))
-                .map((p) => [p.paid_on, weaverName[p.weaver_id] || "—", String(p.payment_type).replace(/_/g, " "), money(num(p.amount))])}
-              empty="No payments in range."
-            />
-          </Section>
-          <Section title="Pending (completed orders without matching payment)">
-            <ReportTable
-              cols={["Order no", "Weaver", "Product", "Qty", "Delivery date"]}
-              rows={pendingPayOrders.map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), o.delivery_date || "—"])}
-              empty="Nothing pending."
-            />
-          </Section>
-          <Section title={`${period[0].toUpperCase()}${period.slice(1)} Payments`}>
-            <ReportTable
-              cols={["Period", "Amount"]}
-              rows={Object.entries(
-                fPayments.reduce<Record<string, number>>((m, p) => {
-                  const k = periodKey(p.paid_on, period);
-                  m[k] = (m[k] || 0) + num(p.amount);
-                  return m;
-                }, {}),
-              ).sort().map(([k, v]) => [k, money(v)])}
-              empty="No payments in range."
-            />
-          </Section>
+          <ReportSection
+            title="Payments Report — Paid"
+            society={society}
+            dateRange={range}
+            filename="payments-report"
+            cols={["Date", "Weaver", "Type", "Amount"]}
+            rows={fPayments
+              .slice()
+              .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)))
+              .map((p) => [p.paid_on, weaverName[p.weaver_id] || "—", String(p.payment_type).replace(/_/g, " "), money(num(p.amount))])}
+            empty="No payments in range."
+          />
+          <ReportSection
+            title="Pending Payments (completed orders without matching payment)"
+            society={society}
+            dateRange={range}
+            filename="pending-payments"
+            cols={["Order no", "Weaver", "Product", "Qty", "Delivery date"]}
+            rows={pendingPayOrders.map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), o.delivery_date || "—"])}
+            empty="Nothing pending."
+          />
+          <ReportSection
+            title={`${period[0].toUpperCase()}${period.slice(1)} Payments Summary`}
+            society={society}
+            dateRange={range}
+            filename={`payments-${period}`}
+            cols={["Period", "Amount"]}
+            rows={Object.entries(
+              fPayments.reduce<Record<string, number>>((m, p) => {
+                const k = periodKey(p.paid_on, period);
+                m[k] = (m[k] || 0) + num(p.amount);
+                return m;
+              }, {}),
+            ).sort().map(([k, v]) => [k, money(v)])}
+            empty="No payments in range."
+          />
         </TabsContent>
 
         {/* Schemes */}
@@ -568,43 +606,45 @@ function ReportsPage() {
             <Kpi icon={Landmark} label="Pending" value={String(fEnrollments.filter((e) => e.status === "pending").length)} />
             <Kpi icon={Wallet} label="Benefits Received" value={money(fEnrollments.reduce((s, e) => s + num(e.amount_received), 0))} />
           </div>
-          <Section
-            title="Scheme Applications"
-            action={<Button variant="outline" size="sm" onClick={() => toCsv(fEnrollments, "scheme-applications")}><Download className="mr-2 h-4 w-4" />Export</Button>}
-          >
-            <ReportTable
-              cols={["Applied", "Scheme", "Weaver", "Eligible", "Status", "Amount", "Renewal"]}
-              rows={fEnrollments
-                .slice()
-                .sort((a, b) => String(b.applied_date).localeCompare(String(a.applied_date)))
-                .map((e) => [
-                  e.applied_date,
-                  schemeName[e.scheme_id] || "—",
-                  weaverName[e.weaver_id] || "—",
-                  e.eligible ? "Yes" : "No",
-                  e.status,
-                  money(num(e.amount_received)),
-                  e.next_renewal_date || "—",
-                ])}
-              empty="No scheme applications in range."
-            />
-          </Section>
-          <Section title="Benefits by Scheme">
-            <ReportTable
-              cols={["Scheme", "Approved", "Pending", "Benefits"]}
-              rows={schemes.map((s) => {
-                const rows = fEnrollments.filter((e) => e.scheme_id === s.id);
-                return [
-                  s.name,
-                  String(rows.filter((r) => r.status === "approved").length),
-                  String(rows.filter((r) => r.status === "pending").length),
-                  money(rows.reduce((sum, r) => sum + num(r.amount_received), 0)),
-                ];
-              })}
-              empty="No schemes configured."
-            />
-          </Section>
+          <ReportSection
+            title="Government Scheme Report — Applications"
+            society={society}
+            dateRange={range}
+            filename="government-scheme-report"
+            cols={["Applied", "Scheme", "Weaver", "Eligible", "Status", "Amount", "Renewal"]}
+            rows={fEnrollments
+              .slice()
+              .sort((a, b) => String(b.applied_date).localeCompare(String(a.applied_date)))
+              .map((e) => [
+                e.applied_date,
+                schemeName[e.scheme_id] || "—",
+                weaverName[e.weaver_id] || "—",
+                e.eligible ? "Yes" : "No",
+                e.status,
+                money(num(e.amount_received)),
+                e.next_renewal_date || "—",
+              ])}
+            empty="No scheme applications in range."
+          />
+          <ReportSection
+            title="Benefits by Scheme"
+            society={society}
+            dateRange={range}
+            filename="scheme-benefits"
+            cols={["Scheme", "Approved", "Pending", "Benefits"]}
+            rows={schemes.map((s) => {
+              const rows = fEnrollments.filter((e) => e.scheme_id === s.id);
+              return [
+                s.name,
+                String(rows.filter((r) => r.status === "approved").length),
+                String(rows.filter((r) => r.status === "pending").length),
+                money(rows.reduce((sum, r) => sum + num(r.amount_received), 0)),
+              ];
+            })}
+            empty="No schemes configured."
+          />
         </TabsContent>
+
       </Tabs>
 
       {loading && <p className="mt-6 text-center text-sm text-muted-foreground">Loading report data…</p>}
