@@ -1,0 +1,50 @@
+# WeaveTrack Society Hub
+
+Build a modern React + Tailwind web application called WeaveTrack.
+
+The application is for Handloom Cooperative Societies.
+
+Users:
+
+- Society Officer
+
+- Weaver
+
+- Admin
+
+The app should manage the complete production process from NHDC yarn receipt to final dispatch.
+
+Use Supabase.
+
+Use a professional SaaS UI.
+
+Color theme:
+
+Blue, Orange, White.
+
+Responsive.
+
+Create only the login page first.
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://weave-unity.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/aa675e29-1950-41d6-a48d-fd4a54150ca2).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
+```
