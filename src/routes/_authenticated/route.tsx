@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   LayoutDashboard, PackagePlus, Share2, Activity, Users, ShoppingBag,
   Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown, Boxes,
@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile, useUserRoles, primaryRole, ROLE_LABEL, type UserRole } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
+import { NotificationBell } from "@/components/notification-bell";
 import { WeaveMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -74,6 +76,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: "/payments", label: "Payment Reports", icon: Wallet },
     { to: "/schemes", label: "Scheme Reports", icon: Landmark },
     { to: "/reports", label: "Analytics", icon: FileBarChart },
+    { to: "/notifications", label: "Notifications", icon: Bell },
   ],
 };
 
@@ -129,7 +132,7 @@ function AuthedLayout() {
   const role = primaryRole(roles);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const initials = (profile?.full_name || user?.email || "U").slice(0, 2).toUpperCase();
-  const [unread, setUnread] = useState(0);
+  const { rows: notifications, unread, markRead, markAllRead } = useNotifications(user?.id);
 
   // Guard: block routes not permitted for this role
   useEffect(() => {
@@ -140,11 +143,6 @@ function AuthedLayout() {
     }
   }, [pathname, role, user, roles.length, navigate]);
 
-  useEffect(() => {
-    if (!user) return;
-    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("read", false)
-      .then(({ count }) => setUnread(count ?? 0));
-  }, [user]);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -177,14 +175,7 @@ function AuthedLayout() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link to="/notifications" className="relative rounded-full p-2 hover:bg-muted">
-              <Bell className="h-5 w-5" />
-              {unread > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white">
-                  {unread}
-                </span>
-              )}
-            </Link>
+            <NotificationBell rows={notifications} unread={unread} onMarkRead={markRead} onMarkAllRead={markAllRead} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-muted">

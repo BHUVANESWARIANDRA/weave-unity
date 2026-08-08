@@ -122,24 +122,30 @@ export type Database = {
       notifications: {
         Row: {
           body: string | null
+          category: string
           created_at: string
           id: string
+          link: string | null
           read: boolean
           title: string
           user_id: string
         }
         Insert: {
           body?: string | null
+          category?: string
           created_at?: string
           id?: string
+          link?: string | null
           read?: boolean
           title: string
           user_id: string
         }
         Update: {
           body?: string | null
+          category?: string
           created_at?: string
           id?: string
+          link?: string | null
           read?: boolean
           title?: string
           user_id?: string
@@ -607,7 +613,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      notify_due_tomorrow: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "officer" | "weaver" | "government"
