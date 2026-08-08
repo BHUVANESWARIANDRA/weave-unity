@@ -129,7 +129,7 @@ function AuthedLayout() {
   const role = primaryRole(roles);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const initials = (profile?.full_name || user?.email || "U").slice(0, 2).toUpperCase();
-  const [unread, setUnread] = useState(0);
+  const { rows: notifications, unread, markRead, markAllRead } = useNotifications(user?.id);
 
   // Guard: block routes not permitted for this role
   useEffect(() => {
@@ -140,11 +140,6 @@ function AuthedLayout() {
     }
   }, [pathname, role, user, roles.length, navigate]);
 
-  useEffect(() => {
-    if (!user) return;
-    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("read", false)
-      .then(({ count }) => setUnread(count ?? 0));
-  }, [user]);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
