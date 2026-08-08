@@ -76,6 +76,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: "/payments", label: "Payment Reports", icon: Wallet },
     { to: "/schemes", label: "Scheme Reports", icon: Landmark },
     { to: "/reports", label: "Analytics", icon: FileBarChart },
+    { to: "/notifications", label: "Notifications", icon: Bell },
   ],
 };
 
