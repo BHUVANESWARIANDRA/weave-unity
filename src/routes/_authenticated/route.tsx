@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   LayoutDashboard, PackagePlus, Share2, Activity, Users, ShoppingBag,
   Wallet, Landmark, BarChart3, Bell, Settings, LogOut, ChevronDown, Boxes,
@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile, useUserRoles, primaryRole, ROLE_LABEL, type UserRole } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
+import { NotificationBell } from "@/components/notification-bell";
 import { WeaveMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -172,14 +174,7 @@ function AuthedLayout() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link to="/notifications" className="relative rounded-full p-2 hover:bg-muted">
-              <Bell className="h-5 w-5" />
-              {unread > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white">
-                  {unread}
-                </span>
-              )}
-            </Link>
+            <NotificationBell rows={notifications} unread={unread} onMarkRead={markRead} onMarkAllRead={markAllRead} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-muted">
