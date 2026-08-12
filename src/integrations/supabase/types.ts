@@ -196,6 +196,60 @@ export type Database = {
           },
         ]
       }
+      production_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          stage: string
+          storage_path: string
+          taken_on: string
+          updated_at: string
+          uploaded_by: string | null
+          weaver_id: string | null
+          work_order_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          stage: string
+          storage_path: string
+          taken_on?: string
+          updated_at?: string
+          uploaded_by?: string | null
+          weaver_id?: string | null
+          work_order_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          stage?: string
+          storage_path?: string
+          taken_on?: string
+          updated_at?: string
+          uploaded_by?: string | null
+          weaver_id?: string | null
+          work_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_photos_weaver_id_fkey"
+            columns: ["weaver_id"]
+            isOneToOne: false
+            referencedRelation: "weavers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_photos_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_stages: {
         Row: {
           completed_at: string | null
@@ -364,11 +418,13 @@ export type Database = {
           avatar_url: string | null
           code: string
           created_at: string
+          district: string | null
           full_name: string
           id: string
           phone: string | null
           updated_at: string
           user_id: string | null
+          village: string | null
         }
         Insert: {
           active?: boolean
@@ -376,11 +432,13 @@ export type Database = {
           avatar_url?: string | null
           code: string
           created_at?: string
+          district?: string | null
           full_name: string
           id?: string
           phone?: string | null
           updated_at?: string
           user_id?: string | null
+          village?: string | null
         }
         Update: {
           active?: boolean
@@ -388,11 +446,13 @@ export type Database = {
           avatar_url?: string | null
           code?: string
           created_at?: string
+          district?: string | null
           full_name?: string
           id?: string
           phone?: string | null
           updated_at?: string
           user_id?: string | null
+          village?: string | null
         }
         Relationships: []
       }
