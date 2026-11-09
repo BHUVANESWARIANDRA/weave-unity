@@ -6,26 +6,40 @@ export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value.trim());
 }
 
-/**
- * Safe value for a nullable uuid column: never sends "" (which Postgres
- * rejects with `invalid input syntax for type uuid: ""`).
- */
-export function uuidOrNull(value: unknown): string | null {
-  return isUuid(value) ? (value as string).trim() : null;
+export function isValidUuid(value: string | null | undefined): boolean {
+  return isUuid(value);
 }
 
-/** Strips empty strings / invalid uuids from the listed uuid columns. */
+/** Safe value for nullable UUID columns. */
+export function uuidOrNull(value: unknown): string | null {
+  return isUuid(value) ? value.trim() : null;
+}
+
+export function sanitizeUuid(value: string | null | undefined): string | null {
+  return uuidOrNull(value);
+}
+
+/** Strips empty strings and invalid UUIDs from the listed columns. */
 export function sanitizeUuids<T extends Record<string, any>>(
   row: T,
   keys: (keyof T)[],
 ): T {
   const out: Record<string, any> = { ...row };
-  for (const k of keys) out[k as string] = uuidOrNull(row[k]);
+  for (const key of keys) out[key as string] = uuidOrNull(row[key]);
   return out as T;
 }
 
-/** Positive-number guard for quantities/amounts. */
+export function formatUuidError(errorMsg: string, lang: "en" | "te" = "en"): string {
+  if (errorMsg.includes("invalid input syntax for type uuid")) {
+    return lang === "te"
+      ? "దయచేసి చెల్లుబాటు అయ్యే వివరాలను/నేత కార్మికుడిని ఎంచుకోండి."
+      : "Please select a valid weaver or record ID.";
+  }
+  return errorMsg;
+}
+
+/** Positive-number guard for quantities and amounts. */
 export function isPositiveNumber(value: unknown): boolean {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0;
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0;
 }

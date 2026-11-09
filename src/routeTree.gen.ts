@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as CiscoRouteImport } from './routes/cisco'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedYarnReceiptsRouteImport } from './routes/_authenticated/yarn-receipts'
 import { Route as AuthenticatedYarnDistributionsRouteImport } from './routes/_authenticated/yarn-distributions'
 import { Route as AuthenticatedWeaversRouteImport } from './routes/_authenticated/weavers'
+import { Route as AuthenticatedWeaver360RouteImport } from './routes/_authenticated/weaver-360'
 import { Route as AuthenticatedUserManagementRouteImport } from './routes/_authenticated/user-management'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSchemesRouteImport } from './routes/_authenticated/schemes'
@@ -26,6 +28,8 @@ import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedFinishedProductsRouteImport } from './routes/_authenticated/finished-products'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
+import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
@@ -35,6 +39,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CiscoRoute = CiscoRouteImport.update({
+  id: '/cisco',
+  path: '/cisco',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -61,6 +70,11 @@ const AuthenticatedYarnDistributionsRoute =
 const AuthenticatedWeaversRoute = AuthenticatedWeaversRouteImport.update({
   id: '/weavers',
   path: '/weavers',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWeaver360Route = AuthenticatedWeaver360RouteImport.update({
+  id: '/weaver-360',
+  path: '/weaver-360',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedUserManagementRoute =
@@ -117,11 +131,24 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
+  id: '/audit-logs',
+  path: '/audit-logs',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cisco': typeof CiscoRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/finished-products': typeof AuthenticatedFinishedProductsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -132,14 +159,18 @@ export interface FileRoutesByFullPath {
   '/schemes': typeof AuthenticatedSchemesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/user-management': typeof AuthenticatedUserManagementRoute
+  '/weaver-360': typeof AuthenticatedWeaver360Route
   '/weavers': typeof AuthenticatedWeaversRoute
   '/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cisco': typeof CiscoRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/finished-products': typeof AuthenticatedFinishedProductsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -150,6 +181,7 @@ export interface FileRoutesByTo {
   '/schemes': typeof AuthenticatedSchemesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/user-management': typeof AuthenticatedUserManagementRoute
+  '/weaver-360': typeof AuthenticatedWeaver360Route
   '/weavers': typeof AuthenticatedWeaversRoute
   '/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
@@ -158,8 +190,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/cisco': typeof CiscoRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/finished-products': typeof AuthenticatedFinishedProductsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
@@ -170,6 +205,7 @@ export interface FileRoutesById {
   '/_authenticated/schemes': typeof AuthenticatedSchemesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/user-management': typeof AuthenticatedUserManagementRoute
+  '/_authenticated/weaver-360': typeof AuthenticatedWeaver360Route
   '/_authenticated/weavers': typeof AuthenticatedWeaversRoute
   '/_authenticated/yarn-distributions': typeof AuthenticatedYarnDistributionsRoute
   '/_authenticated/yarn-receipts': typeof AuthenticatedYarnReceiptsRoute
@@ -178,8 +214,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cisco'
     | '/login'
     | '/register'
+    | '/audit-logs'
+    | '/calendar'
     | '/dashboard'
     | '/finished-products'
     | '/notifications'
@@ -190,14 +229,18 @@ export interface FileRouteTypes {
     | '/schemes'
     | '/settings'
     | '/user-management'
+    | '/weaver-360'
     | '/weavers'
     | '/yarn-distributions'
     | '/yarn-receipts'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/cisco'
     | '/login'
     | '/register'
+    | '/audit-logs'
+    | '/calendar'
     | '/dashboard'
     | '/finished-products'
     | '/notifications'
@@ -208,6 +251,7 @@ export interface FileRouteTypes {
     | '/schemes'
     | '/settings'
     | '/user-management'
+    | '/weaver-360'
     | '/weavers'
     | '/yarn-distributions'
     | '/yarn-receipts'
@@ -215,8 +259,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/cisco'
     | '/login'
     | '/register'
+    | '/_authenticated/audit-logs'
+    | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
     | '/_authenticated/finished-products'
     | '/_authenticated/notifications'
@@ -227,6 +274,7 @@ export interface FileRouteTypes {
     | '/_authenticated/schemes'
     | '/_authenticated/settings'
     | '/_authenticated/user-management'
+    | '/_authenticated/weaver-360'
     | '/_authenticated/weavers'
     | '/_authenticated/yarn-distributions'
     | '/_authenticated/yarn-receipts'
@@ -235,6 +283,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  CiscoRoute: typeof CiscoRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
 }
@@ -253,6 +302,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cisco': {
+      id: '/cisco'
+      path: '/cisco'
+      fullPath: '/cisco'
+      preLoaderRoute: typeof CiscoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -288,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/weavers'
       fullPath: '/weavers'
       preLoaderRoute: typeof AuthenticatedWeaversRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/weaver-360': {
+      id: '/_authenticated/weaver-360'
+      path: '/weaver-360'
+      fullPath: '/weaver-360'
+      preLoaderRoute: typeof AuthenticatedWeaver360RouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/user-management': {
@@ -360,10 +423,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/calendar': {
+      id: '/_authenticated/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof AuthenticatedCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/audit-logs': {
+      id: '/_authenticated/audit-logs'
+      path: '/audit-logs'
+      fullPath: '/audit-logs'
+      preLoaderRoute: typeof AuthenticatedAuditLogsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
+  AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFinishedProductsRoute: typeof AuthenticatedFinishedProductsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
@@ -374,12 +453,15 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSchemesRoute: typeof AuthenticatedSchemesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedUserManagementRoute: typeof AuthenticatedUserManagementRoute
+  AuthenticatedWeaver360Route: typeof AuthenticatedWeaver360Route
   AuthenticatedWeaversRoute: typeof AuthenticatedWeaversRoute
   AuthenticatedYarnDistributionsRoute: typeof AuthenticatedYarnDistributionsRoute
   AuthenticatedYarnReceiptsRoute: typeof AuthenticatedYarnReceiptsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
+  AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFinishedProductsRoute: AuthenticatedFinishedProductsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
@@ -390,6 +472,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSchemesRoute: AuthenticatedSchemesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedUserManagementRoute: AuthenticatedUserManagementRoute,
+  AuthenticatedWeaver360Route: AuthenticatedWeaver360Route,
   AuthenticatedWeaversRoute: AuthenticatedWeaversRoute,
   AuthenticatedYarnDistributionsRoute: AuthenticatedYarnDistributionsRoute,
   AuthenticatedYarnReceiptsRoute: AuthenticatedYarnReceiptsRoute,
@@ -401,6 +484,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  CiscoRoute: CiscoRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
 }

@@ -11,6 +11,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { LanguageProvider } from "@/context/language-context";
+import { AccessibilityProvider } from "@/context/accessibility-context";
 
 function NotFoundComponent() {
   return (
@@ -77,27 +79,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "WeaveTrack — Handloom Cooperative Suite" },
+      { title: "WeaveTrack — Cotton Handloom Weaver Management System" },
       {
         name: "description",
         content:
-          "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch.",
+          "Simple digital tools for cotton handloom weavers, cooperatives and officers.",
       },
       { name: "author", content: "WeaveTrack" },
-      { property: "og:title", content: "WeaveTrack — Handloom Cooperative Suite" },
-      {
-        property: "og:description",
-        content:
-          "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch.",
-      },
-
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "WeaveTrack — Handloom Cooperative Suite" },
-      { name: "twitter:description", content: "Production management for Handloom Cooperative Societies — from NHDC yarn receipt to dispatch." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3a0b2c66-92d1-406c-9c10-606d26787cf4/id-preview-1fd1eb96--aa675e29-1950-41d6-a48d-fd4a54150ca2.lovable.app-1784565804753.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3a0b2c66-92d1-406c-9c10-606d26787cf4/id-preview-1fd1eb96--aa675e29-1950-41d6-a48d-fd4a54150ca2.lovable.app-1784565804753.png" },
     ],
     links: [
       {
@@ -132,8 +120,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <LanguageProvider>
+        <AccessibilityProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </AccessibilityProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }

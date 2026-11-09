@@ -11,14 +11,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSpeechRecognition, useSpeech } from "@/hooks/use-speech";
-import { useI18n } from "@/lib/i18n";
+import { useAccessibility } from "@/context/accessibility-context";
+import { useLanguage } from "@/context/language-context";
+import type { TranslationKey } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
 /** route -> phrases in en/te/hi that should open it */
-const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
+const COMMANDS: { to: string; labelKey: TranslationKey; phrases: string[] }[] = [
   {
     to: "/dashboard",
-    labelKey: "nav.dashboard",
+    labelKey: "dashboard",
     phrases: [
       "open dashboard", "dashboard", "go to dashboard", "home",
       "డాష్‌బోర్డ్", "డాష్ బోర్డ్", "డాష్‌బోర్డ్ తెరవండి",
@@ -27,7 +29,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/production",
-    labelKey: "nav.myWork",
+    labelKey: "myWorkOrders",
     phrases: [
       "show my work", "my work", "my work orders", "work orders", "production", "open production",
       "నా పని", "నా పని చూపించు", "పని ఆర్డర్", "ఉత్పత్తి",
@@ -36,7 +38,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/raw-materials",
-    labelKey: "nav.rawMaterials",
+    labelKey: "rawMaterials",
     phrases: [
       "show yarn stock", "yarn stock", "stock", "raw materials", "open stock",
       "నూలు నిల్వ", "నూలు నిల్వ చూపించు", "ముడి సరుకులు",
@@ -45,7 +47,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/yarn-distributions",
-    labelKey: "nav.yarnDistribution",
+    labelKey: "yarnDistribution",
     phrases: [
       "yarn distribution", "open distribution", "distribute yarn",
       "నూలు పంపిణీ", "धागा वितरण",
@@ -53,7 +55,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/payments",
-    labelKey: "nav.payments",
+    labelKey: "payments",
     phrases: [
       "open payments", "payments", "my payments", "show payments", "earnings",
       "చెల్లింపులు", "చెల్లింపులు తెరవండి", "నా చెల్లింపులు",
@@ -62,7 +64,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/schemes",
-    labelKey: "nav.schemes",
+    labelKey: "governmentSchemes",
     phrases: [
       "show my schemes", "my schemes", "schemes", "government schemes", "open schemes",
       "నా పథకాలు", "నా పథకాలు చూపించు", "పథకాలు", "ప్రభుత్వ పథకాలు",
@@ -71,7 +73,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/finished-products",
-    labelKey: "nav.finishedProducts",
+    labelKey: "finishedProducts",
     phrases: [
       "finished products", "my products", "products",
       "పూర్తయిన ఉత్పత్తులు", "ఉత్పత్తులు",
@@ -80,7 +82,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/notifications",
-    labelKey: "nav.notifications",
+    labelKey: "notifications",
     phrases: [
       "notifications", "open notifications", "alerts",
       "నోటిఫికేషన్లు", "సూచనలు",
@@ -89,7 +91,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/reports",
-    labelKey: "nav.reports",
+    labelKey: "reports",
     phrases: [
       "reports", "open reports", "analytics",
       "నివేదికలు", "रिपोर्ट",
@@ -97,7 +99,7 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/weavers",
-    labelKey: "nav.weavers",
+    labelKey: "userManagement",
     phrases: [
       "weavers", "manage weavers", "open weavers",
       "నేత కార్మికులు", "बुनकर",
@@ -105,17 +107,20 @@ const COMMANDS: { to: string; labelKey: string; phrases: string[] }[] = [
   },
   {
     to: "/settings",
-    labelKey: "nav.settings",
+    labelKey: "settings",
     phrases: [
       "settings", "open settings", "accessibility",
       "సెట్టింగ్‌లు", "सेटिंग्स",
     ],
   },
+  { to: "/login", labelKey: "login", phrases: ["sign in", "login", "లాగిన్"] },
+  { to: "/register", labelKey: "register", phrases: ["register", "create account", "నమోదు"] },
 ];
 
 /** Words that must never be executed by voice. */
 const SENSITIVE = [
-  "delete", "remove", "approve", "reject", "pay", "payment now", "cancel order", "cancel",
+  "delete", "remove", "approve", "reject", "pay", "pay now", "make payment", "record payment",
+  "payment now", "cancel order", "cancel",
   "తొలగించు", "ఆమోదించు", "తిరస్కరించు", "చెల్లించు", "రద్దు",
   "हटाओ", "मंजूर", "अस्वीकार", "भुगतान करो", "रद्द",
 ];
@@ -124,27 +129,36 @@ function normalize(s: string) {
   return s.toLowerCase().replace(/[.,!?।]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
-  const { t, prefs } = useI18n();
+function hasSensitiveAction(text: string): boolean {
+  return SENSITIVE.some((phrase) => {
+    const normalized = normalize(phrase);
+    if (/[^\u0000-\u007f]/.test(normalized)) return text.includes(normalized);
+    return (` ${text} `).includes(` ${normalized} `);
+  });
+}
+
+export function VoiceAssistant({ allowedRoutes = [] }: { allowedRoutes?: string[] }) {
+  const { t } = useLanguage();
+  const { voiceEnabled, readAloudEnabled } = useAccessibility();
   const navigate = useNavigate();
   const { supported, listening, listen, stop } = useSpeechRecognition();
   const { speak } = useSpeech();
   const [helpOpen, setHelpOpen] = useState(false);
   const [pending, setPending] = useState<{ to: string; label: string } | null>(null);
 
-  if (!prefs.voiceAssistant) return null;
+  if (!voiceEnabled) return null;
 
   function handle(rawAlternatives: string) {
     const alts = rawAlternatives.split(" | ").map(normalize).filter(Boolean);
     if (alts.length === 0) return;
 
-    if (alts.some((a) => SENSITIVE.some((w) => a.includes(normalize(w))))) {
-      toast.warning(t("voice.sensitive"));
-      if (prefs.readAloud) speak(t("voice.sensitive"));
+    if (alts.some(hasSensitiveAction)) {
+      toast.warning(t("voiceSensitive"));
+      if (readAloudEnabled) speak(t("voiceSensitive"));
       return;
     }
 
-    let best: { to: string; labelKey: string; score: number } | null = null;
+    let best: { to: string; labelKey: TranslationKey; score: number } | null = null;
     for (const cmd of COMMANDS) {
       if (!allowedRoutes.includes(cmd.to)) continue;
       for (const phrase of cmd.phrases) {
@@ -159,7 +173,7 @@ export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
     }
 
     if (!best) {
-      toast.error(`${t("voice.notUnderstood")} (${alts[0]})`);
+      toast.error(`${t("voiceNotUnderstood")} (${alts[0]})`);
       return;
     }
     setPending({ to: best.to, label: t(best.labelKey) });
@@ -180,7 +194,7 @@ export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
           variant="secondary"
           size="icon"
           className="h-9 w-9 rounded-full shadow"
-          aria-label={t("voice.help")}
+          aria-label={t("voiceHelp")}
           onClick={() => setHelpOpen(true)}
         >
           <HelpCircle className="h-4 w-4" />
@@ -188,15 +202,15 @@ export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
         <Button
           type="button"
           size="lg"
-          aria-label={listening ? t("voice.listening") : t("voice.speak")}
+          aria-label={listening ? t("voiceListening") : t("voiceSpeakCommand")}
           aria-pressed={listening}
           onClick={() => {
             if (!supported) {
-              toast.info(t("voice.unsupported"));
+              toast.info(t("voiceUnsupported"));
               return;
             }
             if (listening) stop();
-            else listen(handle);
+            else if (!listen(handle)) toast.info(t("voiceUnsupported"));
           }}
           className={cn(
             "h-14 w-14 rounded-full shadow-lg",
@@ -212,12 +226,12 @@ export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("voice.title")}</DialogTitle>
+            <DialogTitle>{t("voiceTitle")}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">{t("voice.help")}</p>
-          {!supported && <p className="text-sm text-destructive">{t("voice.unsupported")}</p>}
+          <p className="text-sm text-muted-foreground">{t("voiceHelp")}</p>
+          {!supported && <p className="text-sm text-destructive">{t("voiceUnsupported")}</p>}
           <DialogFooter>
-            <Button onClick={() => setHelpOpen(false)}>{t("common.close")}</Button>
+            <Button onClick={() => setHelpOpen(false)}>{t("cancel")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -225,14 +239,16 @@ export function VoiceAssistant({ allowedRoutes }: { allowedRoutes: string[] }) {
       <Dialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("voice.confirmTitle")}</DialogTitle>
+            <DialogTitle>{t("voiceConfirmTitle")}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm">{t("voice.confirmNav", { page: pending?.label ?? "" })}</p>
+          <p className="text-sm">
+            {t("voiceConfirmNavigation").replace("{page}", pending?.label ?? "")}
+          </p>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setPending(null)}>
-              {t("common.cancel")}
+              {t("cancel")}
             </Button>
-            <Button onClick={confirmNav}>{t("common.confirm")}</Button>
+            <Button onClick={confirmNav}>{t("confirm")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

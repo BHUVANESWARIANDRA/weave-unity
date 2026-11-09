@@ -296,31 +296,73 @@ export type Database = {
       }
       profiles: {
         Row: {
+          aadhaar: string | null
+          address: string | null
           avatar_url: string | null
+          bank_account: string | null
           created_at: string
+          designation: string | null
+          district: string | null
+          dob: string | null
+          employee_id: string | null
           full_name: string | null
+          gender: string | null
+          govt_department: string | null
+          govt_office: string | null
           id: string
+          ifsc_code: string | null
+          joining_date: string | null
           phone: string | null
           society_name: string | null
           updated_at: string
+          village: string | null
+          weaver_code: string | null
         }
         Insert: {
+          aadhaar?: string | null
+          address?: string | null
           avatar_url?: string | null
+          bank_account?: string | null
           created_at?: string
+          designation?: string | null
+          district?: string | null
+          dob?: string | null
+          employee_id?: string | null
           full_name?: string | null
+          gender?: string | null
+          govt_department?: string | null
+          govt_office?: string | null
           id: string
+          ifsc_code?: string | null
+          joining_date?: string | null
           phone?: string | null
           society_name?: string | null
           updated_at?: string
+          village?: string | null
+          weaver_code?: string | null
         }
         Update: {
+          aadhaar?: string | null
+          address?: string | null
           avatar_url?: string | null
+          bank_account?: string | null
           created_at?: string
+          designation?: string | null
+          district?: string | null
+          dob?: string | null
+          employee_id?: string | null
           full_name?: string | null
+          gender?: string | null
+          govt_department?: string | null
+          govt_office?: string | null
           id?: string
+          ifsc_code?: string | null
+          joining_date?: string | null
           phone?: string | null
           society_name?: string | null
           updated_at?: string
+          village?: string | null
+          weaver_code?: string | null
         }
         Relationships: []
       }
@@ -686,6 +728,7 @@ export type Database = {
         | "beam_preparation"
         | "threading"
         | "weaving"
+        | "quality_check"
         | "completed"
       work_status: "pending" | "in_progress" | "completed"
     }
@@ -825,6 +868,7 @@ export const Constants = {
         "beam_preparation",
         "threading",
         "weaving",
+        "quality_check",
         "completed",
       ],
       work_status: ["pending", "in_progress", "completed"],

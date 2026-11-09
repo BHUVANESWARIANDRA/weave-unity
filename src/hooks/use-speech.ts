@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useLanguage } from "@/context/language-context";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -22,7 +22,8 @@ function getRecognitionCtor(): any | null {
 
 /** Browser speech recognition with graceful fallback. */
 export function useSpeechRecognition() {
-  const { locale } = useI18n();
+  const { language } = useLanguage();
+  const locale = language === "te" ? "te-IN" : "en-US";
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -87,7 +88,8 @@ export function useSpeechRecognition() {
 
 /** Text-to-speech with graceful fallback for unsupported languages. */
 export function useSpeech() {
-  const { locale } = useI18n();
+  const { language } = useLanguage();
+  const locale = language === "te" ? "te-IN" : "en-US";
   const [supported, setSupported] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 

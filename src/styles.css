@@ -6,16 +6,6 @@
 
 /*
  * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
 @theme inline {
@@ -65,7 +55,6 @@
   --color-accent-orange: var(--accent-orange);
   --color-accent-orange-foreground: var(--accent-orange-foreground);
 }
-
 
 :root {
   --radius: 0.625rem;
@@ -145,7 +134,36 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
-/* Role-based themes — override --brand/--primary/--accent-orange for the layout scope */
+/* Accessibility & Text Size Utilities */
+html.text-size-large {
+  font-size: 115%;
+}
+html.text-size-extralarge {
+  font-size: 130%;
+}
+
+html.high-contrast {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #111111;
+  --card-foreground: #ffffff;
+  --border: #ffff00;
+  --primary: #ffff00;
+  --primary-foreground: #000000;
+  --muted: #222222;
+  --muted-foreground: #ffff00;
+}
+
+html.reduce-motion * {
+  animation: none !important;
+  transition: none !important;
+}
+
+html.simple-mode button {
+  min-height: 3rem;
+}
+
+/* Role-based themes */
 [data-role="admin"] {
   --brand: oklch(0.28 0.09 260);
   --primary: oklch(0.28 0.09 260);
@@ -173,6 +191,12 @@
 }
 
 @layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   * {
     border-color: var(--color-border);
   }
@@ -180,5 +204,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-size: 1rem;
+    line-height: 1.5;
   }
 }

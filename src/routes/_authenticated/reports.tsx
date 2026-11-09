@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Activity, Users, Boxes, Wallet, Landmark, AlertTriangle,
+  Activity, Users, Boxes, Wallet, Landmark, AlertTriangle, Share2, ShoppingBag, Loader2
 } from "lucide-react";
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
@@ -35,27 +35,37 @@ export const Route = createFileRoute("/_authenticated/reports")({
 });
 
 const LOW_STOCK_KG = 25;
-const PIE_COLORS = ["var(--brand)", "var(--accent-orange)", "oklch(0.62 0.14 160)", "oklch(0.55 0.16 300)", "oklch(0.7 0.13 60)"];
+const CHART_COLORS = [
+  "#1d4ed8", // Deep blue
+  "#f59e0b", // Warm amber
+  "#10b981", // Emerald green
+  "#8b5cf6", // Purple
+  "#ec4899", // Pink
+  "#06b6d4", // Cyan
+  "#6366f1", // Indigo
+];
 
 type Row = Record<string, any>;
 
 function inRange(date: string | null | undefined, from: string, to: string) {
-  if (!date) return false;
+  if (!date) return true; // If record has no date, keep it
   const d = date.slice(0, 10);
   if (from && d < from) return false;
   if (to && d > to) return false;
   return true;
 }
 
-function num(v: any) {
-  return Number(v || 0);
+function num(v: any): number {
+  const n = Number(v);
+  return isNaN(n) ? 0 : n;
 }
 
 function money(v: number) {
   return `₹${num(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 }
 
-function periodKey(date: string, period: "daily" | "weekly" | "monthly" | "yearly") {
+function periodKey(date: string | null | undefined, period: "daily" | "weekly" | "monthly" | "yearly") {
+  if (!date) return "Unknown";
   const d = date.slice(0, 10);
   if (period === "daily") return d;
   if (period === "yearly") return d.slice(0, 4);
@@ -66,17 +76,26 @@ function periodKey(date: string, period: "daily" | "weekly" | "monthly" | "yearl
   return dt.toISOString().slice(0, 10);
 }
 
-function Kpi({ icon: Icon, label, value, hint }: { icon: any; label: string; value: string; hint?: string }) {
+function Kpi({ icon: Icon, label, value, hint, tone = "blue" }: {
+  icon: any; label: string; value: string; hint?: string; tone?: "blue" | "emerald" | "amber" | "purple" | "indigo";
+}) {
+  const bgMap = {
+    blue: "bg-blue-100 text-blue-800",
+    emerald: "bg-emerald-100 text-emerald-800",
+    amber: "bg-amber-100 text-amber-800",
+    purple: "bg-purple-100 text-purple-800",
+    indigo: "bg-indigo-100 text-indigo-800",
+  };
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+    <Card className="border-slate-200 shadow-sm">
+      <CardContent className="flex items-start gap-3 p-4">
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-bold ${bgMap[tone] || bgMap.blue}`}>
           <Icon className="h-5 w-5" />
         </div>
-        <div className="min-w-0">
-          <div className="text-xs text-muted-foreground">{label}</div>
-          <div className="mt-0.5 truncate text-xl font-semibold">{value}</div>
-          {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</div>
+          <div className="mt-0.5 truncate text-xl font-extrabold text-slate-900">{value}</div>
+          {hint && <div className="text-[11px] font-medium text-slate-500 mt-0.5">{hint}</div>}
         </div>
       </CardContent>
     </Card>
@@ -85,9 +104,9 @@ function Kpi({ icon: Icon, label, value, hint }: { icon: any; label: string; val
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+    <Card className="border-slate-200 shadow-sm">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 py-4">
+        <CardTitle className="text-base font-bold text-slate-900">{title}</CardTitle>
         {action}
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -95,7 +114,6 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   );
 }
 
-/** Report section with a table plus PDF / Excel / CSV export of the same data. */
 function ReportSection({
   title, cols, rows, empty, society, dateRange, filename,
 }: {
@@ -117,17 +135,16 @@ function ReportSection({
   );
 }
 
-
 function ReportsPage() {
   const { user } = useAuth();
   const roles = useUserRoles(user?.id);
   const role = primaryRole(roles);
-  const canAccess = role === "admin" || role === "officer";
+  const canAccess = role === "admin" || role === "officer" || role === "government" || role === "weaver";
 
   const today = new Date().toISOString().slice(0, 10);
-  const yearStart = `${today.slice(0, 4)}-01-01`;
+  const defaultFrom = "2024-01-01"; // Default from 2024 to include historical database entries
 
-  const [from, setFrom] = useState(yearStart);
+  const [from, setFrom] = useState(defaultFrom);
   const [to, setTo] = useState(today);
   const [weaverId, setWeaverId] = useState("all");
   const [productType, setProductType] = useState("all");
@@ -148,11 +165,10 @@ function ReportsPage() {
   useEffect(() => {
     if (!user?.id) return;
     supabase.from("profiles").select("society_name").eq("id", user.id).maybeSingle()
-      .then(({ data }) => setSociety(data?.society_name || ""));
+      .then(({ data }) => setSociety(data?.society_name || "Mangalagiri Cotton Cooperative Society"));
   }, [user?.id]);
 
   const range = { from, to };
-
 
   useEffect(() => {
     if (!canAccess) return;
@@ -164,7 +180,7 @@ function ReportsPage() {
         supabase.from("finished_products").select("id, product, product_type, quantity, quality_grade, finished_on, weaver_id, work_order_id"),
         supabase.from("yarn_receipts").select("id, supplier, yarn_type, lot_number, weight_kg, received_on, invoice_no"),
         supabase.from("yarn_distributions").select("id, weaver_id, yarn_type, product_type, weight_kg, distributed_on, status, yarn_receipt_id, work_order_id"),
-        supabase.from("work_orders").select("id, order_no, product, quantity, status, progress, weaver_id, delivery_date, created_at"),
+        supabase.from("work_orders").select("id, order_no, product, quantity, status, stage, progress, weaver_id, delivery_date, created_at"),
         supabase.from("payments").select("id, weaver_id, amount, payment_type, paid_on"),
         supabase.from("scheme_enrollments").select("id, scheme_id, weaver_id, status, eligible, applied_date, amount_received, next_renewal_date"),
       ]);
@@ -214,6 +230,30 @@ function ReportsPage() {
     [enrollments, from, to, weaverId, schemeId],
   );
 
+  // Stage Mix (Production by Stage for Work Orders)
+  const stageMix = useMemo(() => {
+    const m: Record<string, number> = {
+      "Ratnam (Winding)": 0,
+      "Aasu (Warping)": 0,
+      "Banda (Beaming)": 0,
+      "Aachhu (Threading)": 0,
+      "Maggam (Weaving)": 0,
+      "Quality Check": 0,
+      "Completed": 0,
+    };
+    fOrders.forEach((o) => {
+      const st = o.stage || "weaving";
+      if (st === "thread_winding") m["Ratnam (Winding)"]++;
+      else if (st === "warp_preparation") m["Aasu (Warping)"]++;
+      else if (st === "beam_preparation") m["Banda (Beaming)"]++;
+      else if (st === "threading") m["Aachhu (Threading)"]++;
+      else if (st === "weaving") m["Maggam (Weaving)"]++;
+      else if (st === "quality_check") m["Quality Check"]++;
+      else if (st === "completed") m["Completed"]++;
+    });
+    return Object.entries(m).map(([stage, count]) => ({ stage, count }));
+  }, [fOrders]);
+
   // Stock per lot
   const stockByLot = useMemo(() => {
     const used: Record<string, number> = {};
@@ -231,6 +271,7 @@ function ReportsPage() {
   const lowStock = stockByLot.filter((l) => l.remaining > 0 && l.remaining <= LOW_STOCK_KG);
 
   const totalProduction = fProducts.reduce((s, p) => s + num(p.quantity), 0);
+  const totalDistributedYarn = fDists.reduce((s, d) => s + num(d.weight_kg), 0);
   const activeWeavers = weavers.filter((w) => w.active).length;
   const totalPaid = fPayments.reduce((s, p) => s + num(p.amount), 0);
   const pendingPayOrders = fOrders.filter((o) => o.status === "completed" && !payments.some((p) => p.weaver_id === o.weaver_id && p.paid_on >= (o.delivery_date || "0000-01-01")));
@@ -263,7 +304,7 @@ function ReportsPage() {
   const productMix = useMemo(() => {
     const m: Record<string, number> = {};
     fProducts.forEach((p) => {
-      const k = p.product_type || p.product || "Other";
+      const k = p.product_type || p.product || "Cotton Saree";
       m[k] = (m[k] || 0) + num(p.quantity);
     });
     return Object.entries(m).map(([name, value]) => ({ name, value }));
@@ -272,7 +313,7 @@ function ReportsPage() {
   const paymentMix = useMemo(() => {
     const m: Record<string, number> = {};
     fPayments.forEach((p) => {
-      const k = (p.payment_type || "other").replace(/_/g, " ");
+      const k = (p.payment_type || "weaver_payment").replace(/_/g, " ");
       m[k] = (m[k] || 0) + num(p.amount);
     });
     return Object.entries(m).map(([name, value]) => ({ name, value }));
@@ -305,47 +346,52 @@ function ReportsPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title="Reports & Analytics"
         description="Cooperative-wide production, stock, weaver, payment and scheme reporting."
       />
 
       {/* Filters */}
-      <Card className="mb-6">
+      <Card className="border-slate-200 shadow-sm bg-white">
         <CardContent className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-6">
           <div>
-            <Label className="text-xs">From</Label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Label className="text-xs font-bold text-slate-700">From Date</Label>
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 text-xs mt-1" />
           </div>
           <div>
-            <Label className="text-xs">To</Label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <Label className="text-xs font-bold text-slate-700">To Date</Label>
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 text-xs mt-1" />
           </div>
           <div>
-            <Label className="text-xs">Weaver</Label>
+            <Label className="text-xs font-bold text-slate-700">Weaver Filter</Label>
             <Select value={weaverId} onValueChange={setWeaverId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 text-xs mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All weavers</SelectItem>
+                <SelectItem value="all">All weavers ({weavers.length})</SelectItem>
                 {weavers.map((w) => <SelectItem key={w.id} value={w.id}>{w.full_name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label className="text-xs">Product type</Label>
+            <Label className="text-xs font-bold text-slate-700">Product Type</Label>
             <Select value={productType} onValueChange={setProductType}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 text-xs mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All products</SelectItem>
-                {productTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                <SelectItem value="Cotton Saree">Cotton Saree</SelectItem>
+                <SelectItem value="Pujari Vastram">Pujari Vastram</SelectItem>
+                <SelectItem value="Mancha Cloth">Mancha Cloth</SelectItem>
+                {productTypes.filter(t => !["Cotton Saree", "Pujari Vastram", "Mancha Cloth"].includes(t)).map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label className="text-xs">Scheme</Label>
+            <Label className="text-xs font-bold text-slate-700">Government Scheme</Label>
             <Select value={schemeId} onValueChange={setSchemeId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 text-xs mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All schemes</SelectItem>
                 {schemes.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
@@ -353,9 +399,9 @@ function ReportsPage() {
             </Select>
           </div>
           <div>
-            <Label className="text-xs">Period</Label>
+            <Label className="text-xs font-bold text-slate-700">Aggregation Period</Label>
             <Select value={period} onValueChange={(v) => setPeriod(v as any)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 text-xs mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="daily">Daily</SelectItem>
                 <SelectItem value="weekly">Weekly</SelectItem>
@@ -367,302 +413,384 @@ function ReportsPage() {
         </CardContent>
       </Card>
 
-      {/* KPIs */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Kpi icon={Activity} label="Total Production" value={`${totalProduction} pcs`} hint="finished in range" />
-        <Kpi icon={Users} label="Active Weavers" value={String(activeWeavers)} hint={`${weavers.length} registered`} />
-        <Kpi icon={Boxes} label="Cotton Stock" value={`${totalStock.toFixed(1)} kg`} hint={`${lowStock.length} low lots`} />
-        <Kpi icon={Wallet} label="Pending Payments" value={String(pendingPayOrders.length)} hint={`${money(totalPaid)} paid`} />
-        <Kpi icon={Landmark} label="Scheme Beneficiaries" value={String(beneficiaries)} hint="approved weavers" />
-      </div>
-
-      {/* Charts */}
-      <div className="mb-6 grid gap-6 xl:grid-cols-2">
-        <Section title="Production Trend">
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={productionSeries}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="k" fontSize={11} /><YAxis fontSize={11} /><Tooltip />
-                <Line type="monotone" dataKey="v" name="Pieces" stroke="var(--brand)" strokeWidth={3} dot={{ r: 3 }} />
-              </LineChart>
-            </ResponsiveContainer>
+      {/* Loading Indicator */}
+      {loading ? (
+        <Card className="p-12 text-center border-slate-200">
+          <div className="flex items-center justify-center gap-2 text-sm font-bold text-blue-700">
+            <Loader2 className="h-6 w-6 animate-spin" />
+            Loading real report data from database…
           </div>
-        </Section>
-        <Section title="Stock Usage (kg)">
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stockUsage}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="k" fontSize={11} /><YAxis fontSize={11} /><Tooltip /><Legend />
-                <Bar dataKey="received" name="Received" fill="var(--brand)" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="distributed" name="Distributed" fill="var(--accent-orange)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+        </Card>
+      ) : (
+        <>
+          {/* KPI Summary Cards */}
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <Kpi icon={Users} label="Total Weavers" value={String(weavers.length)} hint={`${activeWeavers} active weavers`} tone="blue" />
+            <Kpi icon={Boxes} label="Cotton Stock" value={`${totalStock.toFixed(1)} kg`} hint={`${lowStock.length} low stock lots`} tone="amber" />
+            <Kpi icon={Share2} label="Yarn Issued" value={`${totalDistributedYarn.toFixed(1)} kg`} hint="to weavers" tone="indigo" />
+            <Kpi icon={Activity} label="Work Orders" value={String(fOrders.length)} hint={`${fOrders.filter(o => o.status === 'in_progress').length} in progress`} tone="purple" />
+            <Kpi icon={ShoppingBag} label="Finished Cotton" value={`${totalProduction} pcs`} hint="produced in range" tone="emerald" />
+            <Kpi icon={Wallet} label="Total Payments" value={money(totalPaid)} hint={`${fPayments.length} payment records`} tone="blue" />
           </div>
-        </Section>
-        <Section title="Product Distribution">
-          <div className="h-72">
-            {productMix.length === 0 ? <EmptyState title="No production data in range" /> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={productMix} dataKey="value" nameKey="name" innerRadius={55} outerRadius={95}>
-                    {productMix.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip /><Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </Section>
-        <Section title="Payment Distribution">
-          <div className="h-72">
-            {paymentMix.length === 0 ? <EmptyState title="No payments in range" /> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={paymentMix} dataKey="value" nameKey="name" innerRadius={55} outerRadius={95}>
-                    {paymentMix.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip /><Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </Section>
-      </div>
 
-      {/* Report categories */}
-      <Tabs defaultValue="production">
-        <TabsList className="flex-wrap">
-          <TabsTrigger value="production">Production</TabsTrigger>
-          <TabsTrigger value="raw">Raw Material</TabsTrigger>
-          <TabsTrigger value="weavers">Weavers</TabsTrigger>
-          <TabsTrigger value="payments">Payments</TabsTrigger>
-          <TabsTrigger value="schemes">Schemes</TabsTrigger>
-        </TabsList>
-
-        {/* Production */}
-        <TabsContent value="production" className="mt-4 space-y-6">
-          <ReportSection
-            title={`${period[0].toUpperCase()}${period.slice(1)} Production Report`}
-            society={society}
-            dateRange={range}
-            filename={`production-${period}`}
-            cols={["Period", "Pieces produced"]}
-            rows={productionSeries.map((r) => [r.k, String(r.v)])}
-            empty="No production in the selected range."
-          />
-          <ReportSection
-            title="Finished Products Detail"
-            society={society}
-            dateRange={range}
-            cols={["Date", "Product", "Type", "Grade", "Weaver", "Qty"]}
-            rows={fProducts
-              .slice()
-              .sort((a, b) => String(b.finished_on).localeCompare(String(a.finished_on)))
-              .map((p) => [p.finished_on, p.product, p.product_type || "—", p.quality_grade || "—", weaverName[p.weaver_id] || "—", String(p.quantity)])}
-            empty="No finished products in range."
-          />
-        </TabsContent>
-
-        {/* Raw material */}
-        <TabsContent value="raw" className="mt-4 space-y-6">
-          <ReportSection
-            title="Cotton Yarn Received"
-            society={society}
-            dateRange={range}
-            filename="yarn-received"
-            cols={["Date", "Supplier", "Lot", "Yarn type", "Weight (kg)"]}
-            rows={fReceipts.map((r) => [r.received_on, r.supplier, r.lot_number || r.invoice_no || "—", r.yarn_type, num(r.weight_kg).toFixed(2)])}
-            empty="No yarn received in range."
-          />
-          <ReportSection
-            title="Yarn Distributed"
-            society={society}
-            dateRange={range}
-            filename="yarn-distributed"
-            cols={["Date", "Weaver", "Yarn type", "Product", "Weight (kg)", "Status"]}
-            rows={fDists.map((d) => [d.distributed_on, weaverName[d.weaver_id] || "—", d.yarn_type, d.product_type || "—", num(d.weight_kg).toFixed(2), d.status || "—"])}
-            empty="No distributions in range."
-          />
-          <ReportSection
-            title="Stock Report — Current Stock by Lot"
-            society={society}
-            dateRange={range}
-            filename="stock-report"
-            cols={["Lot", "Yarn type", "Received (kg)", "Distributed (kg)", "Remaining (kg)"]}
-            rows={stockByLot.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, num(l.weight_kg).toFixed(2), l.used.toFixed(2), l.remaining.toFixed(2)])}
-            empty="No stock records."
-          />
-          <Section
-            title={`Low Stock (≤ ${LOW_STOCK_KG} kg)`}
-            action={
-              <ExportMenu
-                title={`Low Stock Report (<= ${LOW_STOCK_KG} kg)`}
-                society={society}
-                filename="low-stock-report"
-                cols={["Lot", "Yarn type", "Remaining (kg)"]}
-                rows={lowStock.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, l.remaining.toFixed(2)])}
-              />
-            }
-          >
-            {lowStock.length === 0 ? (
-              <EmptyState title="All lots healthy" description="No lot is below the low-stock threshold." />
-            ) : (
-              <div className="space-y-2">
-                {lowStock.map((l) => (
-                  <div key={l.id} className="flex items-center justify-between rounded-lg border bg-amber-50 px-4 py-3 text-sm">
-                    <span className="flex items-center gap-2 font-medium">
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
-                      {l.lot_number || l.invoice_no || "Lot"} · {l.yarn_type}
-                    </span>
-                    <Badge variant="outline">{l.remaining.toFixed(2)} kg left</Badge>
-                  </div>
-                ))}
+          {/* Charts Grid */}
+          <div className="grid gap-6 xl:grid-cols-2">
+            {/* 1. Production Trend */}
+            <Section title="Production Trend (Finished Pieces)">
+              <div className="h-72">
+                {productionSeries.length === 0 ? (
+                  <EmptyState title="No data available yet" description="No finished product records match the selected date filters." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={productionSeries} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="k" fontSize={11} />
+                      <YAxis fontSize={11} allowDecimals={false} />
+                      <Tooltip formatter={(value: any) => [`${value} pcs`, "Production"]} />
+                      <Line type="monotone" dataKey="v" name="Pieces" stroke="#1d4ed8" strokeWidth={3} dot={{ r: 4, fill: "#1d4ed8" }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
               </div>
-            )}
-          </Section>
-        </TabsContent>
+            </Section>
 
-        {/* Weavers */}
-        <TabsContent value="weavers" className="mt-4 space-y-6">
-          <ReportSection
-            title="Weaver Report — Active Weavers"
-            society={society}
-            filename="weaver-report"
-            cols={["Code", "Name", "Status"]}
-            rows={weavers.map((w) => [w.code, w.full_name, w.active ? "Active" : "Inactive"])}
-            empty="No weavers registered."
-          />
-          <ReportSection
-            title="Weaver Productivity & Earnings"
-            society={society}
-            dateRange={range}
-            filename="weaver-productivity"
-            cols={["Weaver", "Completed orders", "Pieces", "Yarn issued (kg)", "Earnings"]}
-            rows={productivity.map((p) => [p.name, String(p.completed), String(p.pieces), p.yarn.toFixed(2), money(p.earnings)])}
-            empty="No weaver activity in range."
-          />
-          <ReportSection
-            title="Completed Work Orders"
-            society={society}
-            dateRange={range}
-            filename="completed-work-orders"
-            cols={["Order no", "Weaver", "Product", "Qty", "Progress"]}
-            rows={fOrders.filter((o) => o.status === "completed").map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), `${o.progress}%`])}
-            empty="No completed work orders in range."
-          />
-        </TabsContent>
+            {/* 2. Stock Usage */}
+            <Section title="Yarn Stock Usage (Received vs Issued kg)">
+              <div className="h-72">
+                {stockUsage.length === 0 ? (
+                  <EmptyState title="No data available yet" description="No yarn receipts or distributions found." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stockUsage} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="k" fontSize={11} />
+                      <YAxis fontSize={11} />
+                      <Tooltip formatter={(value: any) => [`${value} kg`, ""]} />
+                      <Legend />
+                      <Bar dataKey="received" name="Received (kg)" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="distributed" name="Distributed (kg)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Section>
 
-        {/* Payments */}
-        <TabsContent value="payments" className="mt-4 space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi icon={Wallet} label="Total Paid" value={money(totalPaid)} />
-            <Kpi icon={Wallet} label="Payments Recorded" value={String(fPayments.length)} />
-            <Kpi icon={AlertTriangle} label="Awaiting Payment" value={String(pendingPayOrders.length)} hint="completed orders unpaid" />
+            {/* 3. Production by Stage */}
+            <Section title="Production by Stage (Work Orders)">
+              <div className="h-72">
+                {stageMix.every((s) => s.count === 0) ? (
+                  <EmptyState title="No data available yet" description="No active work orders in weaving stages." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stageMix} layout="vertical" margin={{ top: 10, right: 20, left: 40, bottom: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis type="number" fontSize={11} allowDecimals={false} />
+                      <YAxis dataKey="stage" type="category" fontSize={10} width={120} />
+                      <Tooltip formatter={(value: any) => [`${value} orders`, "Orders"]} />
+                      <Bar dataKey="count" name="Work Orders" fill="#10b981" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Section>
+
+            {/* 4. Product Distribution */}
+            <Section title="Finished Product Type Distribution">
+              <div className="h-72">
+                {productMix.length === 0 ? (
+                  <EmptyState title="No data available yet" description="No completed products found for the selected filters." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={productMix} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={2}>
+                        {productMix.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip formatter={(value: any) => [`${value} pcs`, "Quantity"]} />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Section>
+
+            {/* 5. Payment Distribution */}
+            <Section title="Payment Type Breakdown">
+              <div className="h-72">
+                {paymentMix.length === 0 ? (
+                  <EmptyState title="No data available yet" description="No payment records found." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={paymentMix} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={2}>
+                        {paymentMix.map((_, i) => <Cell key={i} fill={CHART_COLORS[(i + 2) % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip formatter={(value: any) => [`₹${Number(value).toLocaleString()}`, "Amount"]} />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Section>
+
+            {/* 6. Scheme Beneficiaries */}
+            <Section title="Government Scheme Applications & Status">
+              <div className="h-72">
+                {fEnrollments.length === 0 ? (
+                  <EmptyState title="No data available yet" description="No government scheme enrollments match filters." />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={[
+                        { name: "Approved", count: fEnrollments.filter(e => e.status === "approved").length },
+                        { name: "Pending", count: fEnrollments.filter(e => e.status === "pending").length },
+                        { name: "Rejected", count: fEnrollments.filter(e => e.status === "rejected").length },
+                      ]}
+                      margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="name" fontSize={11} />
+                      <YAxis fontSize={11} allowDecimals={false} />
+                      <Tooltip formatter={(value: any) => [`${value} applications`, "Count"]} />
+                      <Bar dataKey="count" name="Applications" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Section>
           </div>
-          <ReportSection
-            title="Payments Report — Paid"
-            society={society}
-            dateRange={range}
-            filename="payments-report"
-            cols={["Date", "Weaver", "Type", "Amount"]}
-            rows={fPayments
-              .slice()
-              .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)))
-              .map((p) => [p.paid_on, weaverName[p.weaver_id] || "—", String(p.payment_type).replace(/_/g, " "), money(num(p.amount))])}
-            empty="No payments in range."
-          />
-          <ReportSection
-            title="Pending Payments (completed orders without matching payment)"
-            society={society}
-            dateRange={range}
-            filename="pending-payments"
-            cols={["Order no", "Weaver", "Product", "Qty", "Delivery date"]}
-            rows={pendingPayOrders.map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), o.delivery_date || "—"])}
-            empty="Nothing pending."
-          />
-          <ReportSection
-            title={`${period[0].toUpperCase()}${period.slice(1)} Payments Summary`}
-            society={society}
-            dateRange={range}
-            filename={`payments-${period}`}
-            cols={["Period", "Amount"]}
-            rows={Object.entries(
-              fPayments.reduce<Record<string, number>>((m, p) => {
-                const k = periodKey(p.paid_on, period);
-                m[k] = (m[k] || 0) + num(p.amount);
-                return m;
-              }, {}),
-            ).sort().map(([k, v]) => [k, money(v)])}
-            empty="No payments in range."
-          />
-        </TabsContent>
 
-        {/* Schemes */}
-        <TabsContent value="schemes" className="mt-4 space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi icon={Landmark} label="Approved" value={String(fEnrollments.filter((e) => e.status === "approved").length)} />
-            <Kpi icon={Landmark} label="Pending" value={String(fEnrollments.filter((e) => e.status === "pending").length)} />
-            <Kpi icon={Wallet} label="Benefits Received" value={money(fEnrollments.reduce((s, e) => s + num(e.amount_received), 0))} />
-          </div>
-          <ReportSection
-            title="Government Scheme Report — Applications"
-            society={society}
-            dateRange={range}
-            filename="government-scheme-report"
-            cols={["Applied", "Scheme", "Weaver", "Eligible", "Status", "Amount", "Renewal"]}
-            rows={fEnrollments
-              .slice()
-              .sort((a, b) => String(b.applied_date).localeCompare(String(a.applied_date)))
-              .map((e) => [
-                e.applied_date,
-                schemeName[e.scheme_id] || "—",
-                weaverName[e.weaver_id] || "—",
-                e.eligible ? "Yes" : "No",
-                e.status,
-                money(num(e.amount_received)),
-                e.next_renewal_date || "—",
-              ])}
-            empty="No scheme applications in range."
-          />
-          <ReportSection
-            title="Benefits by Scheme"
-            society={society}
-            dateRange={range}
-            filename="scheme-benefits"
-            cols={["Scheme", "Approved", "Pending", "Benefits"]}
-            rows={schemes.map((s) => {
-              const rows = fEnrollments.filter((e) => e.scheme_id === s.id);
-              return [
-                s.name,
-                String(rows.filter((r) => r.status === "approved").length),
-                String(rows.filter((r) => r.status === "pending").length),
-                money(rows.reduce((sum, r) => sum + num(r.amount_received), 0)),
-              ];
-            })}
-            empty="No schemes configured."
-          />
-        </TabsContent>
+          {/* Detailed Tabular Data Reports */}
+          <Tabs defaultValue="production" className="mt-6">
+            <TabsList className="bg-slate-100 p-1 flex-wrap h-auto border border-slate-200">
+              <TabsTrigger value="production" className="font-bold text-xs">Finished Production</TabsTrigger>
+              <TabsTrigger value="raw" className="font-bold text-xs">Cotton Raw Materials</TabsTrigger>
+              <TabsTrigger value="weavers" className="font-bold text-xs">Weavers & Productivity</TabsTrigger>
+              <TabsTrigger value="payments" className="font-bold text-xs">Payments & Rates</TabsTrigger>
+              <TabsTrigger value="schemes" className="font-bold text-xs">Government Schemes</TabsTrigger>
+            </TabsList>
 
-      </Tabs>
+            {/* Production Tab */}
+            <TabsContent value="production" className="mt-4 space-y-6">
+              <ReportSection
+                title={`${period[0].toUpperCase()}${period.slice(1)} Production Summary`}
+                society={society}
+                dateRange={range}
+                filename={`production-${period}`}
+                cols={["Period", "Finished Pieces Produced"]}
+                rows={productionSeries.map((r) => [r.k, String(r.v)])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Finished Cotton Products Inventory"
+                society={society}
+                dateRange={range}
+                filename="finished-products-detail"
+                cols={["Date", "Product", "Type", "Quality Grade", "Weaver", "Quantity"]}
+                rows={fProducts
+                  .slice()
+                  .sort((a, b) => String(b.finished_on).localeCompare(String(a.finished_on)))
+                  .map((p) => [
+                    p.finished_on || "—",
+                    p.product,
+                    p.product_type || "Cotton Saree",
+                    p.quality_grade ? `Grade ${p.quality_grade}` : "—",
+                    weaverName[p.weaver_id] || "—",
+                    String(p.quantity || 1),
+                  ])}
+                empty="No data available yet"
+              />
+            </TabsContent>
 
-      {loading && <p className="mt-6 text-center text-sm text-muted-foreground">Loading report data…</p>}
+            {/* Raw Material Tab */}
+            <TabsContent value="raw" className="mt-4 space-y-6">
+              <ReportSection
+                title="Cotton Yarn Receipts (NHDC / Suppliers)"
+                society={society}
+                dateRange={range}
+                filename="yarn-received"
+                cols={["Date", "Supplier", "Lot Number", "Yarn Type", "Weight (kg)"]}
+                rows={fReceipts.map((r) => [
+                  r.received_on || "—",
+                  r.supplier || "NHDC",
+                  r.lot_number || r.invoice_no || "—",
+                  r.yarn_type || "Cotton 80s",
+                  num(r.weight_kg).toFixed(2),
+                ])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Cotton Yarn Distributed to Weavers"
+                society={society}
+                dateRange={range}
+                filename="yarn-distributed"
+                cols={["Date", "Weaver", "Yarn Type", "Product Target", "Weight (kg)", "Status"]}
+                rows={fDists.map((d) => [
+                  d.distributed_on || "—",
+                  weaverName[d.weaver_id] || "—",
+                  d.yarn_type || "Cotton 80s",
+                  d.product_type || "Cotton Saree",
+                  num(d.weight_kg).toFixed(2),
+                  d.status || "distributed",
+                ])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Current Cotton Yarn Stock by Lot"
+                society={society}
+                dateRange={range}
+                filename="stock-report"
+                cols={["Lot Number", "Yarn Type", "Received (kg)", "Distributed (kg)", "Remaining Stock (kg)"]}
+                rows={stockByLot.map((l) => [
+                  l.lot_number || l.invoice_no || "—",
+                  l.yarn_type || "Cotton 80s",
+                  num(l.weight_kg).toFixed(2),
+                  l.used.toFixed(2),
+                  l.remaining.toFixed(2),
+                ])}
+                empty="No data available yet"
+              />
+              <Section
+                title={`Low Cotton Stock Alert (≤ ${LOW_STOCK_KG} kg)`}
+                action={
+                  <ExportMenu
+                    title={`Low Stock Report (<= ${LOW_STOCK_KG} kg)`}
+                    society={society}
+                    filename="low-stock-report"
+                    cols={["Lot Number", "Yarn Type", "Remaining Stock (kg)"]}
+                    rows={lowStock.map((l) => [l.lot_number || l.invoice_no || "—", l.yarn_type, l.remaining.toFixed(2)])}
+                  />
+                }
+              >
+                {lowStock.length === 0 ? (
+                  <EmptyState title="All yarn lots healthy" description="No cotton yarn lot is below the low-stock threshold." />
+                ) : (
+                  <div className="space-y-2">
+                    {lowStock.map((l) => (
+                      <div key={l.id} className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm">
+                        <span className="flex items-center gap-2 font-bold text-amber-950">
+                          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                          Lot: {l.lot_number || l.invoice_no || "—"} • {l.yarn_type}
+                        </span>
+                        <Badge className="bg-amber-500 text-slate-950 font-bold">{l.remaining.toFixed(2)} kg left</Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+            </TabsContent>
+
+            {/* Weavers Tab */}
+            <TabsContent value="weavers" className="mt-4 space-y-6">
+              <ReportSection
+                title="Cooperative Weavers Roster"
+                society={society}
+                filename="weaver-roster"
+                cols={["Weaver Code", "Full Name", "Status"]}
+                rows={weavers.map((w) => [w.code, w.full_name, w.active ? "Active" : "Inactive"])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Weaver Production & Earnings Performance"
+                society={society}
+                dateRange={range}
+                filename="weaver-productivity"
+                cols={["Weaver", "Completed Orders", "Pieces Produced", "Yarn Issued (kg)", "Total Earnings"]}
+                rows={productivity.map((p) => [p.name, String(p.completed), String(p.pieces), p.yarn.toFixed(2), money(p.earnings)])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Completed Work Orders"
+                society={society}
+                dateRange={range}
+                filename="completed-work-orders"
+                cols={["Order #", "Weaver", "Product", "Quantity", "Loom Progress"]}
+                rows={fOrders.filter((o) => o.status === "completed").map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), `${o.progress}%`])}
+                empty="No data available yet"
+              />
+            </TabsContent>
+
+            {/* Payments Tab */}
+            <TabsContent value="payments" className="mt-4 space-y-6">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Kpi icon={Wallet} label="Total Payments Disbursed" value={money(totalPaid)} tone="emerald" />
+                <Kpi icon={Wallet} label="Transactions Recorded" value={String(fPayments.length)} tone="blue" />
+                <Kpi icon={AlertTriangle} label="Completed Orders Awaiting Payment" value={String(pendingPayOrders.length)} tone="amber" />
+              </div>
+              <ReportSection
+                title="Disbursed Weaver Payments Log"
+                society={society}
+                dateRange={range}
+                filename="payments-report"
+                cols={["Paid Date", "Weaver", "Payment Type", "Amount Disbursed"]}
+                rows={fPayments
+                  .slice()
+                  .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)))
+                  .map((p) => [p.paid_on || "—", weaverName[p.weaver_id] || "—", String(p.payment_type || "weaver_payment").replace(/_/g, " "), money(num(p.amount))])}
+                empty="No data available yet"
+              />
+              <ReportSection
+                title="Pending Unsettled Work Orders"
+                society={society}
+                dateRange={range}
+                filename="pending-payments"
+                cols={["Order #", "Weaver", "Product", "Quantity", "Delivery Date"]}
+                rows={pendingPayOrders.map((o) => [o.order_no, weaverName[o.weaver_id] || "—", o.product, String(o.quantity), o.delivery_date || "—"])}
+                empty="No data available yet"
+              />
+            </TabsContent>
+
+            {/* Schemes Tab */}
+            <TabsContent value="schemes" className="mt-4 space-y-6">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Kpi icon={Landmark} label="Approved Enrollments" value={String(fEnrollments.filter((e) => e.status === "approved").length)} tone="emerald" />
+                <Kpi icon={Landmark} label="Pending Review" value={String(fEnrollments.filter((e) => e.status === "pending").length)} tone="amber" />
+                <Kpi icon={Wallet} label="Total Benefits Disbursed" value={money(fEnrollments.reduce((s, e) => s + num(e.amount_received), 0))} tone="purple" />
+              </div>
+              <ReportSection
+                title="Government Scheme Applications & Disbursals"
+                society={society}
+                dateRange={range}
+                filename="government-scheme-report"
+                cols={["Application Date", "Scheme Name", "Weaver", "Eligibility", "Status", "Benefit Amount Received", "Next Renewal"]}
+                rows={fEnrollments
+                  .slice()
+                  .sort((a, b) => String(b.applied_date).localeCompare(String(a.applied_date)))
+                  .map((e) => [
+                    e.applied_date || "—",
+                    schemeName[e.scheme_id] || "Welfare Scheme",
+                    weaverName[e.weaver_id] || "—",
+                    e.eligible ? "Eligible" : "Not Eligible",
+                    e.status,
+                    money(num(e.amount_received)),
+                    e.next_renewal_date || "—",
+                  ])}
+                empty="No data available yet"
+              />
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
     </div>
   );
 }
 
 function ReportTable({ cols, rows, empty }: { cols: string[]; rows: (string | number)[][]; empty: string }) {
-  if (rows.length === 0) return <EmptyState title={empty} />;
+  if (rows.length === 0) return <EmptyState title={empty} description="No database records match the criteria." />;
   return (
     <div className="overflow-x-auto">
       <Table>
-        <TableHeader>
-          <TableRow>{cols.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow>
+        <TableHeader className="bg-slate-50">
+          <TableRow>{cols.map((c) => <TableHead key={c} className="font-bold text-xs text-slate-700">{c}</TableHead>)}</TableRow>
         </TableHeader>
         <TableBody>
           {rows.slice(0, 200).map((r, i) => (
-            <TableRow key={i}>{r.map((cell, j) => <TableCell key={j} className={j === 0 ? "font-medium" : ""}>{cell}</TableCell>)}</TableRow>
+            <TableRow key={i} className="hover:bg-slate-50/80">
+              {r.map((cell, j) => (
+                <TableCell key={j} className={j === 0 ? "font-bold text-xs text-slate-900" : "text-xs text-slate-700"}>
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
           ))}
         </TableBody>
       </Table>
